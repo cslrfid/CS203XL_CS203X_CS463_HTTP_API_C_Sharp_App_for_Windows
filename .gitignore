@@ -1,0 +1,12 @@
+# Visual Studio workspace and cache
+.vs/
+
+# Build output directories
+bin/
+obj/
+
+# User-specific Visual Studio settings
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
