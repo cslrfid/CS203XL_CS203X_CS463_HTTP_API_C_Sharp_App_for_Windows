@@ -13,7 +13,10 @@ namespace CSL
 {
     public class CS463_HL_API
     {
-        public const string ApiVersion = "1.0.0.2";
+// EC001 Begin
+       // public const string ApiVersion = "1.0.0.2";
+       public const string ApiVersion = "1.0.0.3";
+// EC001 End
 
         private Uri httpUri;
 
@@ -35,8 +38,74 @@ namespace CSL
         private const Int32 ERR_CODE_NO_ERROR = 0;
         private const Int32 ERR_CODE_WEB_ERROR = -101;
         private const Int32 ERR_CODE_NOT_LOGIN = -201;
+// EC001 Begin
+        #region Reader Model and Antenna Configuration
+        private static int tcpProbeTimeoutMs = 2000;
+        public bool isR2000Model { get; private set; } = true;
+        public bool isE910Model { get; private set; } = false;
+        public int firstAntennaPort { get; private set; } = 1;
+        public int lastAntennaPort  { get; private set; } = 4;
+        public int numberOfAntennas { get; private set; } = 4;
 
+        public void SetReaderModel(string model)
+        {
+            switch (model)
+            {
+                case "CS203XL":
+                    numberOfAntennas = 2;
+                    firstAntennaPort = 1;
+                    lastAntennaPort = 2;
+                    break;
+                 case "CS203X":
+                    numberOfAntennas = 4;
+                    firstAntennaPort = 3;
+                    lastAntennaPort = 4;
+                    break;
+                case "CS468XJ":
+                case "CS468X":
+                    numberOfAntennas = 16;
+                    firstAntennaPort = 1;
+                    lastAntennaPort = 16;
+                    break;
+                case "CS463":
+                    numberOfAntennas = 4;
+                    firstAntennaPort = 1;
+                    lastAntennaPort = 4;
+                    break;
+                default:
+                    throw new ArgumentException("Unsupported reader model: " + model);
+            }
 
+            isR2000Model = (model != "CS203XL");
+            isE910Model= !isR2000Model;
+        }
+        
+        public int getNumOfAntennas()
+        {
+            return numberOfAntennas;
+        }
+        
+        public int getFirstAntennaPort()
+        {
+            return firstAntennaPort;
+        }
+        
+        public int getLastAntennaPort()
+        {
+            return lastAntennaPort;
+        }
+
+        public double getMaxTxPower()
+        {
+            return isR2000Model ? 32.0 : 35.0;
+        }
+
+        public double getDefaultTxPower()
+        {
+            return 30.0;
+        }
+        #endregion
+// EC001 End
         #region Constructor
         public CS463_HL_API()
         {
@@ -1144,6 +1213,24 @@ namespace CSL
                         op.profile_id = atts.GetNamedItem("profile_id").Value;
                         op.capture_mode = atts.GetNamedItem("captureMode").Value;
                         op.modulation_profile = atts.GetNamedItem("modulationProfile").Value;
+// EC001 Begin
+                        Int32.TryParse(atts.GetNamedItem("linkProfile").Value, out op.link_profile);
+                        Int32.TryParse(atts.GetNamedItem("target").Value, out op.target);
+                        Int32.TryParse(atts.GetNamedItem("retry").Value, out op.retry);
+                        bool.TryParse(atts.GetNamedItem("tagFocus")?.Value, out op.tagFocus);
+                        bool.TryParse(atts.GetNamedItem("fastId")?.Value, out op.fastId);
+                        op.queryAlgorithm = atts.GetNamedItem("queryAlgorithm")?.Value ?? "Dynamic Q";
+                        op.tagModel = atts.GetNamedItem("tagModel")?.Value ?? "Any";
+                        op.extraBank1 = atts.GetNamedItem("memoryBank1")?.Value;
+                        op.extraBank1Enabled = op.extraBank1 != null;
+                        Int32.TryParse(atts.GetNamedItem("memoryBank1Offset")?.Value, out op.offsetBank1);
+                        Int32.TryParse(atts.GetNamedItem("memoryBank1Length")?.Value, out op.wordCntBank1);
+                        op.extraBank2 = atts.GetNamedItem("memoryBank2")?.Value;
+                        op.extraBank2Enabled = op.extraBank2 != null;
+                        Int32.TryParse(atts.GetNamedItem("memoryBank2Offset")?.Value, out op.offsetBank2);
+                        Int32.TryParse(atts.GetNamedItem("memoryBank2Length")?.Value, out op.wordCntBank2);
+                        decimal.TryParse(atts.GetNamedItem("reflectedPowerThreshold")?.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out op.reflectedPowerThreshold);
+// EC001 End
                         Int32.TryParse(atts.GetNamedItem("populationEst").Value, out op.population);
                         if (atts.GetNamedItem("enable").Value.Equals("true", StringComparison.OrdinalIgnoreCase))
                             op.profile_enable = true;
@@ -1163,6 +1250,34 @@ namespace CSL
                             op.ant3_enable = true;
                         if (ports.Contains("4"))
                             op.ant4_enable = true;
+
+                        for (int i = 0; i < 16; i++)
+                        {
+                            op.antennaPower[i] = atts.GetNamedItem("transmitPower" + (i + 1))?.Value;
+                            op.antennaDwell[i] = atts.GetNamedItem("dwellTime" + (i + 1))?.Value;
+                            System.Diagnostics.Debug.WriteLine(String.Format("Antenna {0,2}: TxPower = {1}, Dwell = {2}", i + 1, op.antennaPower[i] ?? "NULL", op.antennaDwell[i] ?? "NULL"));
+                        }
+// EC001 Begin
+                        op.nonContinuousInventory = string.Equals(atts.GetNamedItem("nonContinuousInventory")?.Value, "true", StringComparison.OrdinalIgnoreCase);
+                        op.preFilters = new List<string>();
+                        
+                        for (int i = 1; i <= 7; i++)
+                        {
+                            string id = atts.GetNamedItem("preFilter" + i)?.Value;
+                        
+                            if (!String.IsNullOrEmpty(id) && id != "None")
+                            {
+                                op.preFilters.Add(id);
+                            }
+                        }
+                        
+                        op.postFilter = atts.GetNamedItem("postFilter")?.Value ?? "";
+                        op.reconfigAntennaPortError = String.Equals(atts.GetNamedItem("reconfigAntennaPortError")?.Value, "true", StringComparison.OrdinalIgnoreCase);
+                        int retrySeconds = 0;
+                        string retryValue = atts.GetNamedItem("retryErrorAntennaPortTime")?.Value ?? atts.GetNamedItem("retryErrorAntennaPortError")?.Value;
+                        int.TryParse(retryValue, out retrySeconds);
+                        op.retryErrorAntennaPortTime = retrySeconds;
+// EC001 End
                         op.trigger = atts.GetNamedItem("triggerMethod").Value;
 
                         list.Add(op);
@@ -1210,10 +1325,45 @@ namespace CSL
 
                 sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
                 sbReq.Append(String.Format("&profile_id={0}&captureMode={1}&duplicateEliminationTime={2}", profile.profile_id, profile.capture_mode, profile.window_time));
-                sbReq.Append(String.Format("&modulationProfile={0}&populationEst={1}&sessionNo={2}", profile.modulation_profile, profile.population, profile.session_no));
+// EC001 Begin
+                // sbReq.Append(String.Format("&modulationProfile={0}&populationEst={1}&sessionNo={2}", profile.modulation_profile, profile.population, profile.session_no));
+                sbReq.Append(String.Format("&modulationProfile={0}&populationEst={1}&sessionNo={2}&target={3}&retry={4}&tagFocus={5}&fastId={6}&linkProfile={7}", profile.modulation_profile, profile.population, profile.session_no, profile.target, profile.retry, profile.tagFocus.ToString().ToLowerInvariant(), profile.fastId.ToString().ToLowerInvariant(), profile.link_profile));
+// EC001 End
                 sbReq.Append(String.Format("&transmitPower={0}&antennaPort={1}&enable={2}", profile.transmit_power, antennaPort, enable));
                 sbReq.Append(String.Format("&triggerMethod={0}", profile.trigger));
+// EC001 Begin
+                sbReq.Append(String.Format("&queryAlgorithm={0}", profile.queryAlgorithm));
+                sbReq.Append(String.Format("&tagModel={0}", profile.tagModel));
+                sbReq.Append("&reflectedPowerThreshold=" + profile.reflectedPowerThreshold.ToString("F1", System.Globalization.CultureInfo.InvariantCulture));
 
+                // First Extra Bank
+                if (profile.extraBank1Enabled)
+                {
+                    sbReq.Append(String.Format("&memoryBank1={0}&memoryBank1Offset={1}&memoryBank1Length={2}", Uri.EscapeDataString(profile.extraBank1), profile.offsetBank1, profile.wordCntBank1));
+                }
+                
+                // Second Extra Bank
+                if (profile.extraBank2Enabled)
+                {
+                    sbReq.Append(String.Format("&memoryBank2={0}&memoryBank2Offset={1}&memoryBank2Length={2}", Uri.EscapeDataString(profile.extraBank2), profile.offsetBank2, profile.wordCntBank2));
+                }
+
+                // Pre-Filters
+                if (profile.preFilters != null)
+                {
+                    for (int i = 0; i < profile.preFilters.Count && i < 7; i++)
+                    {
+                        sbReq.Append(String.Format("&preFilter{0}={1}", i + 1, Uri.EscapeDataString(profile.preFilters[i])));
+                    }
+                }
+
+                if (!String.IsNullOrEmpty(profile.postFilter))
+                {
+                    sbReq.Append(String.Format("&postFilter={0}", Uri.EscapeDataString(profile.postFilter)));
+                }
+
+                sbReq.Append(String.Format("&reconfigAntennaPortError={0}&retryErrorAntennaPortTime={1}", profile.reconfigAntennaPortError.ToString().ToLowerInvariant(), profile.retryErrorAntennaPortTime));
+// EC001 End
                 string resp = sendHTTPRequest(sbReq.ToString());
                 if (resp == null) return false;
                 XmlDocument doc = new XmlDocument();
@@ -1266,11 +1416,17 @@ namespace CSL
 
                 sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
                 sbReq.Append(String.Format("&profile_id={0}&captureMode={1}&duplicateEliminationTime={2}", profile.profile_id, profile.capture_mode, profile.window_time));
-                sbReq.Append(String.Format("&modulationProfile={0}&populationEst={1}&sessionNo={2}", profile.modulation_profile, profile.population, profile.session_no));
+// EC001 Begin
+                // sbReq.Append(String.Format("&modulationProfile={0}&populationEst={1}&sessionNo={2}", profile.modulation_profile, profile.population, profile.session_no));
+                sbReq.Append(String.Format("&modulationProfile={0}&populationEst={1}&sessionNo={2}&target={3}&retry={4}&tagFocus={5}&fastId={6}&linkProfile={7}", profile.modulation_profile, profile.population, profile.session_no, profile.target, profile.retry, profile.tagFocus.ToString().ToLowerInvariant(), profile.fastId.ToString().ToLowerInvariant(), profile.link_profile));
+// EC001 End
                 sbReq.Append(String.Format("&antennaPort={0}&enable={1}", antennaPort, enable));
                 sbReq.Append(String.Format("&triggerMethod={0}", profile.trigger));
                 sbReq.Append(String.Format("&transmitPower1={0}&&transmitPower2={1}&transmitPower3={2}&transmitPower4={3}", profile.ant1_power, profile.ant2_power, profile.ant3_power, profile.ant4_power));
-
+// EC001 Begin
+                sbReq.Append(String.Format("&queryAlgorithm={0}", profile.queryAlgorithm));
+                sbReq.Append(String.Format("&tagModel={0}", profile.tagModel));
+// EC001 End
                 sbReq.Append(String.Format("&antennaPortScheme={0}", profile.antennaPortScheme));
                 if (profile.memoryBank.Equals("None") == false)
                 {
@@ -1286,7 +1442,23 @@ namespace CSL
                     sbReq.Append(String.Format("&RxSensitivity=1&RxSensitivityValue1={0}&RxSensitivityValue2={1}&RxSensitivityValue3={2}&RxSensitivityValue4={3}",
                         profile.RxSensitivityValue1, profile.RxSensitivityValue2, profile.RxSensitivityValue3, profile.RxSensitivityValue4));
                 }
+// EC001 Begin
+                // Pre-Filters
+                if (profile.preFilters != null)
+                {
+                    for (int i = 0; i < profile.preFilters.Count && i < 7; i++)
+                    {
+                        sbReq.Append(String.Format("&preFilter{0}={1}", i + 1, Uri.EscapeDataString(profile.preFilters[i])));
+                    }
+                }
 
+                if (!String.IsNullOrEmpty(profile.postFilter))
+                {
+                    sbReq.Append(String.Format("&postFilter={0}", Uri.EscapeDataString(profile.postFilter)));
+                }
+
+                sbReq.Append(String.Format("&reconfigAntennaPortError={0}&retryErrorAntennaPortTime={1}", profile.reconfigAntennaPortError.ToString().ToLowerInvariant(), profile.retryErrorAntennaPortTime));
+// EC001 End
                 string resp = sendHTTPRequest(sbReq.ToString());
                 if (resp == null) return false;
                 XmlDocument doc = new XmlDocument();
@@ -1450,11 +1622,16 @@ namespace CSL
                         si.desc = atts.GetNamedItem("desc").Value;
                         si.ip = atts.GetNamedItem("server_ip").Value;
                         si.server_port = atts.GetNamedItem("server_port").Value;
-                        si.reader_port = atts.GetNamedItem("reader_port").Value;
-                        si.mode = atts.GetNamedItem("mode").Value;
-                        if (atts.GetNamedItem("enable").Value.Equals("true", StringComparison.OrdinalIgnoreCase))
-                            si.enable = true;
+// EC001 Begin
+                        // si.reader_port = atts.GetNamedItem("reader_port").Value;
+                        si.reader_port = atts.GetNamedItem("reader_port")?.Value ?? "";
+                        // si.mode = atts.GetNamedItem("mode").Value;
+                        si.mode = atts.GetNamedItem("type")?.Value ?? atts.GetNamedItem("mode")?.Value ?? "";
 
+                        // if (atts.GetNamedItem("enable").Value.Equals("true", StringComparison.OrdinalIgnoreCase))
+                        if (String.Equals(atts.GetNamedItem("enable")?.Value, "true", StringComparison.OrdinalIgnoreCase))
+                            si.enable = true;
+// EC001 End
                         list.Add(si);
                         node = node.NextSibling;
                     }
@@ -1736,31 +1913,54 @@ namespace CSL
                 XmlDocument doc = new XmlDocument();
                 doc.LoadXml(resp);
                 if (isCSLResponse(ref doc, cmd) == false) return null;
-
-                XmlNode node = doc.SelectSingleNode("CSL/TagGroupList/tagGroup");
+// EC001 Begin
+                // XmlNode node = doc.SelectSingleNode("CSL/TagGroupList/tagGroup");
+                XmlNode node = doc.SelectSingleNode("CSL/TagGroupList");
+// EC001 End
                 if (node != null)
                 {
-                    while (node != null)
+// EC001 Begin
+                    // while (node != null)
+                    foreach (XmlNode child in node.SelectNodes("tagGroup"))
                     {
-                        XmlAttributeCollection atts = node.Attributes;
+                        // XmlAttributeCollection atts = node.Attributes;
+                        XmlAttributeCollection atts = child.Attributes;
+// EC001 End
                         list.Add(atts.GetNamedItem("group_id").Value);
-                        node = node.NextSibling;
+// EC001 Begin
+                        // node = node.NextSibling;
+// EC001 End
                     }
+
                     ErrorCode = ERR_CODE_NO_ERROR;
                     ErrorMsg = "";
-
-                    return list;
+// EC001 Begin
+                    // return list;
+// EC001 End
                 }
-
-                parseErrorCode(ref doc);
-                return null;
+// EC001 Begin
+                else
+                {
+// EC001 End
+                    parseErrorCode(ref doc);
+// EC001 Begin
+                    // return null;
+                    list = null;
+				}
+// EC001 End
             }
             catch
             {
                 ErrorCode = ERR_CODE_UNKNOWN_ERROR;
                 ErrorMsg = ERR_MSG_UNKNOWN_ERROR;
-                return null;
+// EC001 Begin
+                // return null;
+                list = null;
+// EC001 End
             }
+// EC001 Begin
+            return list;
+// EC001 End
         }
 
         public bool AddTagGroupID(string id)
@@ -1774,7 +1974,10 @@ namespace CSL
                 StringBuilder sbReq = new StringBuilder();
 
                 sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
-                sbReq.Append(String.Format("&group_id={0}", id));
+// EC001 Begin
+                // sbReq.Append(String.Format("&group_id={0}", id));
+                sbReq.Append(String.Format("&group_id={0}", Uri.EscapeDataString(id)));
+// EC001 End
 
                 string resp = sendHTTPRequest(sbReq.ToString());
                 if (resp == null) return false;
@@ -1808,39 +2011,71 @@ namespace CSL
             string cmd = "addTagGroupMember";
             ErrorCode = ERR_CODE_UNKNOWN_RESPONSE;
             ErrorMsg = ERR_MSG_UNKNOWN_RESPONSE;    //default error message
+// EC001 Begin
+            bool bResult = false;
+// EC001 End
 
             try
             {
                 StringBuilder sbReq = new StringBuilder();
 
                 sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
-                sbReq.Append(String.Format("&group_id={0}&tag_id={1}", id, epcid));
+// EC001 Begin
+                // sbReq.Append(String.Format("&group_id={0}&tag_id={1}", id, epcid));
+				sbReq.Append(String.Format("&group_id={0}&tag_id={1}", Uri.EscapeDataString(id), Uri.EscapeDataString(epcid)));
+// EC001 End
 
                 string resp = sendHTTPRequest(sbReq.ToString());
-                if (resp == null) return false;
-                XmlDocument doc = new XmlDocument();
-                doc.LoadXml(resp);
-                if (isCSLResponse(ref doc, cmd) == false) return false;
-
-                XmlNode node = doc.SelectSingleNode("CSL/Ack");
-                if (node != null)
+// EC001 Begin
+                // if (resp == null) return false;
+                if (resp != null)
                 {
-                    if (node.InnerXml.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
-                    {
-                        ErrorCode = ERR_CODE_NO_ERROR;
-                        ErrorMsg = "";
-                        return true;
+// EC001 End
+                    XmlDocument doc = new XmlDocument();
+                    doc.LoadXml(resp);
+// EC001 Begin
+                    // if (isCSLResponse(ref doc, cmd) == false) return false;
+                    if (isCSLResponse(ref doc, cmd))
+					{
+// EC001 End
+                        XmlNode node = doc.SelectSingleNode("CSL/Ack");
+// EC001 Begin
+                        // if (node != null)
+                        if (node != null && node.InnerXml.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
+                        {
+                            // if (node.InnerXml.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
+                            // {
+// EC001 End
+                            ErrorCode = ERR_CODE_NO_ERROR;
+                            ErrorMsg = "";
+// EC001 Begin
+                            // return true;
+                            // }
+// EC001 End
+                        }
+// EC001 Begin
+                        else
+                        {
+// EC001 End
+                            parseErrorCode(ref doc);
+// EC001 Begin
+                            // return false;
+						}
                     }
-                }
-                parseErrorCode(ref doc);
-                return false;
-            }
+				}
+			}
+// EC001 End
             catch
             {
                 ErrorCode = ERR_CODE_UNKNOWN_ERROR;
                 ErrorMsg = ERR_MSG_UNKNOWN_ERROR;
-                return false;
+// EC001 Begin
+                // return false;
+// EC001 End
             }
+// EC001 Begin
+            return bResult;
+// EC001 End
         }
 
         public bool DelTagGroupMember(string id, string epcid)
@@ -1848,39 +2083,68 @@ namespace CSL
             string cmd = "delTagGroupMember";
             ErrorCode = ERR_CODE_UNKNOWN_RESPONSE;
             ErrorMsg = ERR_MSG_UNKNOWN_RESPONSE;    //default error message
-
+// EC001 Begin
+            bool bResult = false;
+// EC001 End
             try
             {
                 StringBuilder sbReq = new StringBuilder();
 
                 sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
-                sbReq.Append(String.Format("&group_id={0}&tag_id={1}", id, epcid));
+// EC001 Begin
+                // sbReq.Append(String.Format("&group_id={0}&tag_id={1}", id, epcid));
+                sbReq.Append(String.Format("&group_id={0}&tag_id={1}", Uri.EscapeDataString(id), Uri.EscapeDataString(epcid)));
+// EC001 End
 
                 string resp = sendHTTPRequest(sbReq.ToString());
-                if (resp == null) return false;
-                XmlDocument doc = new XmlDocument();
-                doc.LoadXml(resp);
-                if (isCSLResponse(ref doc, cmd) == false) return false;
-
-                XmlNode node = doc.SelectSingleNode("CSL/Ack");
-                if (node != null)
-                {
-                    if (node.InnerXml.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
-                    {
-                        ErrorCode = ERR_CODE_NO_ERROR;
-                        ErrorMsg = "";
-                        return true;
+// EC001 Begin
+                // if (resp == null) return false;
+                if (resp == null)
+				{
+// EC001 End
+                    XmlDocument doc = new XmlDocument();
+                    doc.LoadXml(resp);
+// EC001 Begin
+                    // if (isCSLResponse(ref doc, cmd) == false) return false;
+                    if (isCSLResponse(ref doc, cmd))
+					{
+// EC001 End
+                        XmlNode node = doc.SelectSingleNode("CSL/Ack");
+// EC001 Begin
+                        // if (node != null)
+                        if (node != null && node.InnerXml.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
+                        {
+                            // if (node.InnerXml.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
+                            // {
+// EC001 End
+                            ErrorCode = ERR_CODE_NO_ERROR;
+                            ErrorMsg = "";
+// EC001 Begin
+                            // return true;
+                            bResult = true;
+                        }
+                        else
+                        {
+// EC001 End
+                            parseErrorCode(ref doc);
+// EC001 Begin
+                        }
                     }
                 }
-                parseErrorCode(ref doc);
-                return false;
+                // return false;
+// EC001 End
             }
             catch
             {
                 ErrorCode = ERR_CODE_UNKNOWN_ERROR;
                 ErrorMsg = ERR_MSG_UNKNOWN_ERROR;
-                return false;
+// EC001 Begin
+                // return false;
+// EC001 End
             }
+// EC001 Begin
+            return bResult;
+// EC001 End
         }
 
         public bool DelAllMembers(string id)
@@ -1888,39 +2152,55 @@ namespace CSL
             string cmd = "delTagGroupMemberAll";
             ErrorCode = ERR_CODE_UNKNOWN_RESPONSE;
             ErrorMsg = ERR_MSG_UNKNOWN_RESPONSE;    //default error message
-
+// EC001 Begin
+            bool bResult = false;
+// EC001 End
             try
             {
                 StringBuilder sbReq = new StringBuilder();
 
                 sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
-                sbReq.Append(String.Format("&group_id={0}", id));
+// EC001 Begin
+                // sbReq.Append(String.Format("&group_id={0}", id));
+                sbReq.Append(String.Format("&group_id={0}", Uri.EscapeDataString(id)));
+// EC001 End
 
                 string resp = sendHTTPRequest(sbReq.ToString());
-                if (resp == null) return false;
-                XmlDocument doc = new XmlDocument();
-                doc.LoadXml(resp);
-                if (isCSLResponse(ref doc, cmd) == false) return false;
-
-                XmlNode node = doc.SelectSingleNode("CSL/Ack");
-                if (node != null)
-                {
-                    if (node.InnerXml.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
+// EC001 Begin
+                // if (resp == null) return false;
+                if (resp == null)
+				{
+                    XmlDocument doc = new XmlDocument();
+                    doc.LoadXml(resp);
+                    // if (isCSLResponse(ref doc, cmd) == false) return false;
+                    if (isCSLResponse(ref doc, cmd))
                     {
-                        ErrorCode = ERR_CODE_NO_ERROR;
-                        ErrorMsg = "";
-                        return true;
+                        XmlNode node = doc.SelectSingleNode("CSL/Ack");
+                        // if (node.InnerXml.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
+                        if (node != null && node.InnerXml.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
+                        {
+                            ErrorCode = ERR_CODE_NO_ERROR;
+                            ErrorMsg = "";
+                            // return true;
+							bResult = true;
+						}
+						else
+						{
+							parseErrorCode(ref doc);
+						}
                     }
                 }
-                parseErrorCode(ref doc);
-                return false;
+                // return false;
             }
             catch
             {
                 ErrorCode = ERR_CODE_UNKNOWN_ERROR;
                 ErrorMsg = ERR_MSG_UNKNOWN_ERROR;
-                return false;
+                // return false;
             }
+
+            return bResult;
+// EC001 End
         }
 
         public bool ImportTagGroupMembers(string id, List<string> epcidlist)
@@ -1928,10 +2208,16 @@ namespace CSL
             string cmd = "importTagGroup";
             ErrorCode = ERR_CODE_UNKNOWN_RESPONSE;
             ErrorMsg = ERR_MSG_UNKNOWN_RESPONSE;    //default error message
+// EC001 Begin
+            bool bResult = false;
+// EC001 End
 
             try
             {
                 StringBuilder sbReq = new StringBuilder();
+// EC001 Begin
+                /* Can be simplified using String.Join() */
+                /*
                 string epcidliststr = "";
 
                 for (int i = 0; i < epcidlist.Count; i++)
@@ -1940,35 +2226,67 @@ namespace CSL
                         epcidliststr += ",";
                     epcidliststr += epcidlist[i];
                 }
+                */
+                string epcidliststr = String.Join(",", epcidlist);
+// EC001 End
 
                 sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
-                sbReq.Append(String.Format("&group_id={0}&tagGroupContent={1}", id, epcidliststr));
+// EC001 Begin
+                // sbReq.Append(String.Format("&group_id={0}&tagGroupContent={1}", id, epcidliststr));
+                sbReq.Append(String.Format("&group_id={0}&tagGroupContent={1}", Uri.EscapeDataString(id), Uri.EscapeDataString(epcidliststr)));
+// EC001 End
 
                 string resp = sendHTTPRequest(sbReq.ToString());
-                if (resp == null) return false;
-                XmlDocument doc = new XmlDocument();
-                doc.LoadXml(resp);
-                if (isCSLResponse(ref doc, cmd) == false) return false;
-
-                XmlNode node = doc.SelectSingleNode("CSL/Ack");
-                if (node != null)
+// EC001 Begin
+                // if (resp == null) return false;
+                if (resp != null)
                 {
-                    if (node.InnerXml.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
+// EC001 End
+                    XmlDocument doc = new XmlDocument();
+                    doc.LoadXml(resp);
+// EC001 Begin
+                    // if (isCSLResponse(ref doc, cmd) == false) return false;
+                    if (isCSLResponse(ref doc, cmd))
                     {
-                        ErrorCode = ERR_CODE_NO_ERROR;
-                        ErrorMsg = "";
-                        return true;
-                    }
+                        XmlNode node = doc.SelectSingleNode("CSL/Ack");
+                        /*
+						if (node != null)
+                        {
+                            if (node.InnerXml.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
+                        */
+                        if (node != null && node.InnerXml.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
+                        {
+// EC001 End
+                            ErrorCode = ERR_CODE_NO_ERROR;
+                            ErrorMsg = "";
+// EC001 Begin
+                            // return true;
+                            bResult = false;
+                        }
+                        else
+                        {
+// EC001 End
+                             parseErrorCode(ref doc);
+// EC001 Begin
+                        }
+					}
+// EC001 End
                 }
-                parseErrorCode(ref doc);
-                return false;
+// EC001 Begin
+                // return false;
+// EC001 End
             }
             catch
             {
                 ErrorCode = ERR_CODE_UNKNOWN_ERROR;
                 ErrorMsg = ERR_MSG_UNKNOWN_ERROR;
-                return false;
+// EC001 Begin
+                // return false;
+// EC001 End
             }
+// EC001 Begin
+            return bResult;
+// EC001 End
         }
 
         #region UCODE DNA
@@ -2154,7 +2472,72 @@ namespace CSL
         }
 
         #endregion
+// EC001 Begin
+        #region Tag Filter
+        public List<string>[] listTagFilter()
+        {
+            string cmd = "listTagFilter";
+            ErrorCode = ERR_CODE_UNKNOWN_RESPONSE;
+            ErrorMsg = ERR_MSG_UNKNOWN_RESPONSE;
+        
+            List<string>[] filters = null;
+        
+            try
+            {
+                string url = String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId);
+                string resp = sendHTTPRequest(url);
 
+                if (resp != null)
+                {
+                    XmlDocument doc = new XmlDocument();
+                    doc.LoadXml(resp);
+        
+                    if (isCSLResponse(ref doc, cmd))
+                    {
+                        XmlNode root = doc.SelectSingleNode("CSL/TagFilterList");
+        
+                        if (root != null)
+                        {
+                            filters = new List<string>[]
+                            {
+                                new List<string>(),  // PRE_FILTER
+                                new List<string>()   // POST_FILTER
+                            };
+        
+                            foreach (XmlNode node in root.SelectNodes("tagfilter"))
+                            {
+                                string id = node.Attributes["tag_filter_id"]?.Value;
+                                string type = node.Attributes["type"]?.Value;
+        
+                                if (String.IsNullOrEmpty(id))
+                                    continue;
+        
+                                if (type == "PRE_FILTER")
+                                    filters[0].Add(id);
+                                else if (type == "POST_FILTER")
+                                    filters[1].Add(id);
+                            }
+        
+                            ErrorCode = ERR_CODE_NO_ERROR;
+                            ErrorMsg = "";
+                        }
+                        else
+                        {
+                            parseErrorCode(ref doc);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                ErrorCode = ERR_CODE_UNKNOWN_ERROR;
+                ErrorMsg = ERR_MSG_UNKNOWN_ERROR;
+            }
+        
+            return filters;
+        }
+        #endregion
+// EC001 End
         #region TriggeringLogic
         public System.Collections.ArrayList listTriggeringLogic()
         {
@@ -2171,6 +2554,9 @@ namespace CSL
                 sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
 
                 string resp = sendHTTPRequest(sbReq.ToString());
+// EC001 Begin
+System.Diagnostics.Debug.WriteLine("listTriggeringLogic RAW XML:\r\n" + resp);
+// EC001 End 
                 if (resp == null) return null;
                 XmlDocument doc = new XmlDocument();
                 doc.LoadXml(resp);
@@ -2187,9 +2573,11 @@ namespace CSL
                         info.id = atts.GetNamedItem("logic_id").Value;
                         info.desc = atts.GetNamedItem("desc").Value;
                         info.mode = atts.GetNamedItem("mode").Value;
-                        info.capture_point = atts.GetNamedItem("capture_point").Value;
+                        info.capture_point = atts.GetNamedItem("capture_point").Value ?? atts.GetNamedItem("capturePoint")?.Value ?? string.Empty;
                         info.logic = atts.GetNamedItem("logic").Value;
-
+// EC001 Begin
+                        info.state_mode = atts.GetNamedItem("state_mode")?.Value ?? "";
+// EC001 End 
                         list.Add(info);
                         node = node.NextSibling;
                     }
@@ -2218,14 +2606,30 @@ namespace CSL
             try
             {
                 StringBuilder sbReq = new StringBuilder();
-
+// EC001 Begin
+                /*
                 sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
                 sbReq.Append(String.Format("&logic_id={0}&desc={1}&mode={2}", info.id, info.desc, info.mode));
                 if (info.capture_point != "")
                     sbReq.Append(String.Format("&capture_point={0}", info.capture_point));
                 if (info.logic != "")
                     sbReq.Append(String.Format("&logic={0}", info.logic));
-
+                */
+                sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
+                
+                sbReq.Append("&logic_id=" + Uri.EscapeDataString(info.id ?? ""));
+                sbReq.Append("&desc=" + Uri.EscapeDataString(info.desc ?? ""));
+                sbReq.Append("&mode=" + Uri.EscapeDataString(info.mode ?? ""));
+                
+                if (!String.IsNullOrEmpty(info.capture_point))
+                    sbReq.Append("&capturePoint=" + Uri.EscapeDataString(info.capture_point));
+                
+                if (!String.IsNullOrEmpty(info.logic))
+                    sbReq.Append("&logic=" + Uri.EscapeDataString(info.logic));
+                
+                if (!String.IsNullOrEmpty(info.state_mode))
+                    sbReq.Append("&state_mode=" + Uri.EscapeDataString(info.state_mode));
+// EC001 End
 
                 string resp = sendHTTPRequest(sbReq.ToString());
                 if (resp == null) return false;
@@ -2264,14 +2668,35 @@ namespace CSL
             try
             {
                 StringBuilder sbReq = new StringBuilder();
-
+// EC001 Begin
+                /*
                 sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
                 sbReq.Append(String.Format("&logic_id={0}&desc={1}&mode={2}", info.id, info.desc, info.mode));
                 if (info.capture_point != "")
                     sbReq.Append(String.Format("&capture_point={0}", info.capture_point));
                 if (info.logic != "")
                     sbReq.Append(String.Format("&logic={0}", info.logic));
+                */
+                sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
+                sbReq.Append("&logic_id=" + Uri.EscapeDataString(info.id ?? ""));
+                sbReq.Append("&desc=" + Uri.EscapeDataString(info.desc ?? ""));
+                sbReq.Append("&mode=" + Uri.EscapeDataString(info.mode ?? ""));
 
+                if (!String.IsNullOrEmpty(info.capture_point))
+                {
+                    sbReq.Append("&capturePoint=" + Uri.EscapeDataString(info.capture_point));
+                }
+
+                if (!String.IsNullOrEmpty(info.logic))
+                {
+                    sbReq.Append("&logic=" + Uri.EscapeDataString(info.logic));
+                }
+                
+                if (!String.IsNullOrEmpty(info.state_mode))
+                {
+                    sbReq.Append("&state_mode=" + Uri.EscapeDataString(info.state_mode));
+                }
+// EC001 End
 
                 string resp = sendHTTPRequest(sbReq.ToString());
                 if (resp == null) return false;
@@ -2344,6 +2769,116 @@ namespace CSL
         #endregion
 
         #region ResultantAction
+// EC001 Begin
+        public System.Collections.ArrayList listDataFormat()
+        {
+            string cmd = "listDataFormat";
+            System.Collections.ArrayList formats = new System.Collections.ArrayList();
+            ErrorCode = ERR_CODE_UNKNOWN_RESPONSE;
+            ErrorMsg = ERR_MSG_UNKNOWN_RESPONSE;
+        
+            try
+            {
+                string url = String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId);
+                string resp = sendHTTPRequest(url);
+        
+                if (resp != null)
+                {
+                    XmlDocument doc = new XmlDocument();
+                    doc.LoadXml(resp);
+        
+                    if (isCSLResponse(ref doc, cmd))
+                    {
+                        XmlNodeList nodes = doc.SelectNodes("CSL/DataFormatList/dataFormat");
+        
+                        foreach (XmlNode node in nodes)
+                        {
+                            XmlAttribute attr = node.Attributes["data_format_id"];
+        
+                            if (attr != null)
+                                formats.Add(attr.Value);
+                        }
+        
+                        ErrorCode = ERR_CODE_NO_ERROR;
+                        ErrorMsg = "";
+                    }
+                    else
+                    {
+                        parseErrorCode(ref doc);
+                        formats = null;
+                    }
+                }
+                else
+                {
+                    formats = null;
+                }
+            }
+            catch
+            {
+                ErrorCode = ERR_CODE_UNKNOWN_ERROR;
+                ErrorMsg = ERR_MSG_UNKNOWN_ERROR;
+                formats = null;
+            }
+        
+            return formats;
+        }
+
+        public System.Collections.ArrayList listDisplayFormat()
+        {
+            string cmd = "listDisplayFormat";
+            System.Collections.ArrayList formats = new System.Collections.ArrayList();
+            ErrorCode = ERR_CODE_UNKNOWN_RESPONSE;
+            ErrorMsg = ERR_MSG_UNKNOWN_RESPONSE;
+        
+            try
+            {
+                string url = String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId);
+                string resp = sendHTTPRequest(url);
+        
+                if (resp != null)
+                {
+                    XmlDocument doc = new XmlDocument();
+                    doc.LoadXml(resp);
+        
+                    if (isCSLResponse(ref doc, cmd))
+                    {
+                        XmlNodeList nodes = doc.SelectNodes("CSL/DisplayFormatList/displayFormat");
+        
+                        foreach (XmlNode node in nodes)
+                        {
+                            string id = node.Attributes["display_format_id"]?.Value ?? "";
+                            string databaseName = node.Attributes["databaseName"]?.Value ?? "";
+        
+                            if (!string.IsNullOrEmpty(id))
+                            {
+                                formats.Add(new string[] {id, databaseName});
+                            }
+                        }
+        
+                        ErrorCode = ERR_CODE_NO_ERROR;
+                        ErrorMsg = "";
+                    }
+                    else
+                    {
+                        parseErrorCode(ref doc);
+                        formats = null;
+                    }
+                }
+                else
+                {
+                    formats = null;
+                }
+            }
+            catch
+            {
+                ErrorCode = ERR_CODE_UNKNOWN_ERROR;
+                ErrorMsg = ERR_MSG_UNKNOWN_ERROR;
+                formats = null;
+            }
+        
+            return formats;
+        }
+// EC001 End 
         public System.Collections.ArrayList listResultantAction()
         {
             string cmd = "listResultantAction";
@@ -2372,9 +2907,45 @@ namespace CSL
                         RESULTANT_ACTION_INFO info = new RESULTANT_ACTION_INFO();
 
                         XmlAttributeCollection atts = node.Attributes;
-                        info.action_id = atts.GetNamedItem("action_id").Value;
-                        info.desc = atts.GetNamedItem("desc").Value;
-                        info.action_mode = atts.GetNamedItem("action_mode").Value;
+// EC001 Begin
+                        // info.action_id = atts.GetNamedItem("action_id").Value;
+                        // info.desc = atts.GetNamedItem("desc").Value;
+                        // info.action_mode = atts.GetNamedItem("action_mode").Value;
+                        info.action_id = atts.GetNamedItem("action_id").Value ?? string.Empty;
+                        info.desc = atts.GetNamedItem("desc").Value ?? string.Empty;
+                        info.action_mode = atts.GetNamedItem("action_mode").Value ?? string.Empty;
+                        info.action = atts.GetNamedItem("action")?.Value ?? string.Empty;
+                        info.condition = atts.GetNamedItem("condition")?.Value ?? "None";
+                        info.condition_logic = atts.GetNamedItem("condition_logic")?.Value ?? string.Empty;
+                        foreach (System.Xml.XmlAttribute attr in atts)
+                        {
+                            System.Diagnostics.Debug.WriteLine(attr.Name + " = [" + attr.Value + "]");
+                        }
+                        try
+                        {
+                            info.data_format_id = atts.GetNamedItem("data_format_id").Value;
+                            if (info.action_id == "Save to External USB Memory" && string.IsNullOrEmpty(info.data_format_id))
+                            {
+                                info.data_format_id = "Save to CSV File Format";
+                            }
+                        }
+                        catch { }
+                        try
+                        {
+                            info.display_format_id = atts.GetNamedItem("display_format_id").Value;
+                        }
+                        catch { }
+                        try
+                        {
+                            info.display_time_factor_type = atts.GetNamedItem("display_time_factor_type").Value;
+                        }
+                        catch { }
+                        try
+                        {
+                            info.display_time_factor = decimal.Parse(atts.GetNamedItem("display_time_factor").Value, System.Globalization.CultureInfo.InvariantCulture);
+                        }
+                        catch { }
+// EC001 End
                         try
                         {
                             info.server_id = atts.GetNamedItem("server_id").Value;
@@ -2397,7 +2968,10 @@ namespace CSL
                         catch { }
                         try
                         {
-                            info.console = atts.GetNamedItem("console").Value.Equals("true") ? true : false;
+// EC001 Begin
+                            // info.console = atts.GetNamedItem("console").Value.Equals("true") ? true : false;
+                            info.console = String.Equals(atts.GetNamedItem("console")?.Value, "true", StringComparison.OrdinalIgnoreCase);
+// EC001 End
                         }
                         catch { }
                         try
@@ -2494,7 +3068,18 @@ namespace CSL
                 sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
                 sbReq.Append(String.Format("&action_id={0}&desc={1}&action_mode={2}", info.action_id, info.desc, info.action_mode));
                 sbReq.Append(String.Format("&server_id={0}&report_id={1}", info.server_id, info.report_id));
-                sbReq.Append(String.Format("&data_format_id=CS461 TCP Format")); // for CS463
+// EC001 Begin
+                // sbReq.Append(String.Format("&data_format_id=CS461 TCP Format")); // for CS463
+                sbReq.Append(String.Format("&data_format_id=" + Uri.EscapeDataString(info.data_format_id ?? "")));
+
+                if (info.action_mode == "Display Tag Database Record" || info.action_mode == "Display Tag Group Record")
+                {
+                    sbReq.Append(String.Format(
+                        "&display_format_id={0}&display_time_factor_type={1}&display_time_factor={2}",
+                        Uri.EscapeDataString(info.display_format_id),
+                        Uri.EscapeDataString(info.display_time_factor_type),
+                        info.display_time_factor.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                }
 
                 if (info.action_mode == "Read IATA Tag to Server")
                 {
@@ -2502,6 +3087,21 @@ namespace CSL
                     sbReq.Append(String.Format("&withoutDateFieldFiltering={0}&userDefinedTagListFilter={1}", info.withoutDateFieldFiltering, info.userDefinedTagListFilter));
                 }
 
+                if (info.action_mode == "Output Port")
+                {
+                    sbReq.Append(String.Format("&action={0}&pre_action_wait={1}&post_action_delay={2}", Uri.EscapeDataString(info.action), info.pre_action_wait, info.post_action_delay));
+                
+                    if (info.action.EndsWith(":Pulse", StringComparison.Ordinal))
+                    {
+                        sbReq.Append(String.Format("&pulse_logic={0}&pulse_mode={1}&pulse_width={2}", Uri.EscapeDataString(info.pulse_logic), Uri.EscapeDataString(info.pulse_mode), info.pulse_width));
+                
+                        if (info.pulse_mode == "Pulse Train")
+                        {
+                            sbReq.Append(String.Format("&dutycycle={0}&duration={1}", info.dutycycle, info.duration));
+                        }
+                    }
+                }
+// EC001 End 
                 string resp = sendHTTPRequest(sbReq.ToString());
                 if (resp == null) return false;
                 XmlDocument doc = new XmlDocument();
@@ -2543,8 +3143,39 @@ namespace CSL
                 sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
                 sbReq.Append(String.Format("&action_id={0}&desc={1}&action_mode={2}", info.action_id, info.desc, info.action_mode));
                 sbReq.Append(String.Format("&server_id={0}&report_id={1}", info.server_id, info.report_id));
-                sbReq.Append(String.Format("&data_format_id=CS461 TCP Format")); // for CS463
+// EC001 Begin
+                sbReq.Append(String.Format("&condition={0}", Uri.EscapeDataString(info.condition ?? "None")));
+                if (info.condition == "Input Sensor State")
+                {
+                    sbReq.Append(String.Format("&condition_logic={0}", Uri.EscapeDataString(info.condition_logic ?? string.Empty)));
+                }
+                // sbReq.Append(String.Format("&data_format_id=CS461 TCP Format")); // for CS463
+                sbReq.Append(String.Format("&data_format_id=" + Uri.EscapeDataString(info.data_format_id ?? "")));
 
+                if (info.action_mode == "Display Tag Database Record" || info.action_mode == "Display Tag Group Record")
+                {
+                    sbReq.Append(String.Format(
+                        "&display_format_id={0}&display_time_factor_type={1}&display_time_factor={2}",
+                        Uri.EscapeDataString(info.display_format_id),
+                        Uri.EscapeDataString(info.display_time_factor_type),
+                        info.display_time_factor.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                }
+
+                if (info.action_mode == "Output Port")
+                {
+                    sbReq.Append(String.Format("&action={0}&pre_action_wait={1}&post_action_delay={2}", Uri.EscapeDataString(info.action), info.pre_action_wait, info.post_action_delay));
+                
+                    if (info.action.EndsWith(":Pulse", StringComparison.Ordinal))
+                    {
+                        sbReq.Append(String.Format("&pulse_logic={0}&pulse_mode={1}&pulse_width={2}", Uri.EscapeDataString(info.pulse_logic), Uri.EscapeDataString(info.pulse_mode), info.pulse_width));
+                
+                        if (info.pulse_mode == "Pulse Train")
+                        {
+                            sbReq.Append(String.Format("&dutycycle={0}&duration={1}", info.dutycycle, info.duration));
+                        }
+                    }
+                }
+// EC001 End 
                 string resp = sendHTTPRequest(sbReq.ToString());
                 if (resp == null) return false;
                 XmlDocument doc = new XmlDocument();
@@ -2631,6 +3262,23 @@ namespace CSL
                 sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
 
                 string resp = sendHTTPRequest(sbReq.ToString());
+// EC001 Begin
+                if (resp != null)
+                {
+                    try
+                    {
+                        System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "CS463_listEvent_response.xml"), resp, System.Text.Encoding.UTF8);
+                    }
+                    catch (System.IO.IOException)
+                    {
+                        // Diagnostic capture only; do not affect API operation.
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                        // Diagnostic capture only; do not affect API operation.
+                    }
+                }
+// EC001 End
                 if (resp == null) return null;
                 XmlDocument doc = new XmlDocument();
                 doc.LoadXml(resp);
@@ -2658,7 +3306,33 @@ namespace CSL
                         info.exclusivity = atts.GetNamedItem("exclusivity").Value;
                         info.resultant_action = atts.GetNamedItem("resultant_action").Value;
                         info.triggering_logic = atts.GetNamedItem("triggering_logic").Value;
-
+// EC001 Begin
+                        string[] separators = {" AND ", " THEN "};
+                        string[] enablingParts = info.inventoryEnablingAction.Split(separators, 2, StringSplitOptions.None);
+                        info.inventoryEnablingAction = enablingParts[0];
+                        info.inventoryEnablingAction2 = enablingParts.Length > 1 ? enablingParts[1] : "None";
+                        info.inventoryEnablingActionCorrelation = enablingParts.Length > 1 ? (atts.GetNamedItem("inventoryEnablingAction").Value.Contains(" THEN ") ? "THEN" : "AND") : "AND";
+                        string[] resultantParts = info.resultant_action.Split(separators, 2, StringSplitOptions.None);
+                        info.resultant_action = resultantParts[0];
+                        info.resultant_action2 = resultantParts.Length > 1 ? resultantParts[1] : "None";
+                        info.resultant_action_correlation = resultantParts.Length > 1 ? (node.Attributes["resultant_action"].Value.Contains(" THEN ") ? "THEN" : "AND") : "AND";
+                        string[] disablingParts = info.inventoryDisablingAction.Split(separators, 2, StringSplitOptions.None);
+                        info.inventoryDisablingAction = disablingParts[0];
+                        info.inventoryDisablingAction2 = disablingParts.Length > 1 ? disablingParts[1] : "None";
+                        info.inventoryDisablingActionCorrelation = disablingParts.Length > 1 ? (node.Attributes["inventoryDisablingAction"].Value.Contains(" THEN ") ? "THEN" : "AND") : "AND";
+                        
+                        XmlNode attr = atts.GetNamedItem("duplicateEliminationWindow");
+                        if (attr != null)
+                        {
+                            int milliseconds;
+                            if (int.TryParse(attr.Value, out milliseconds))
+                                info.duplicateEliminationWindow = milliseconds;
+                        }
+                        
+                        attr = atts.GetNamedItem("antennaDifferentiation");
+                        if (attr != null)
+                            info.antennaDifferentiation = attr.Value.Equals("true", StringComparison.OrdinalIgnoreCase);
+// EC001 End
                         list.Add(info);
                         node = node.NextSibling;
                     }
@@ -2689,14 +3363,52 @@ namespace CSL
                 StringBuilder sbReq = new StringBuilder();
                 string eventEnable = (info.enable == true) ? "true" : "false";
                 string eventLog = (info.event_log == true) ? "true" : "false";
-
+// EC001 Begin
+                string enablingAction = String.Equals(info.inventoryEnablingAction, "None", StringComparison.OrdinalIgnoreCase) ? "NONE" : info.inventoryEnablingAction;
+                string disablingAction = String.Equals(info.inventoryDisablingAction, "None", StringComparison.OrdinalIgnoreCase) ? "NONE" : info.inventoryDisablingAction;
+                string resultantAction = String.Equals(info.resultant_action, "None", StringComparison.OrdinalIgnoreCase) ? "NONE" : info.resultant_action;
+                string enablingTrigger = String.Equals(info.inventoryEnablingTrigger, "alwayson", StringComparison.OrdinalIgnoreCase) ? "Always On" : info.inventoryEnablingTrigger;
+                string disablingTrigger = String.Equals(info.inventoryDisablingTrigger, "neverstop", StringComparison.OrdinalIgnoreCase) ? "Never Stop" : info.inventoryDisablingTrigger;
+                // Preserve all three AND/THEN correlations, including when the second action is NONE.
+                enablingAction += " " + (String.Equals(info.inventoryEnablingActionCorrelation, "AND", StringComparison.OrdinalIgnoreCase) ? "AND" : "THEN") + " " + (String.IsNullOrEmpty(info.inventoryEnablingAction2) || String.Equals(info.inventoryEnablingAction2, "None", StringComparison.OrdinalIgnoreCase) ? "NONE" : info.inventoryEnablingAction2);
+                disablingAction += " " + (String.Equals(info.inventoryDisablingActionCorrelation, "AND", StringComparison.OrdinalIgnoreCase) ? "AND" : "THEN") + " " + (String.IsNullOrEmpty(info.inventoryDisablingAction2) || String.Equals(info.inventoryDisablingAction2, "None", StringComparison.OrdinalIgnoreCase) ? "NONE" : info.inventoryDisablingAction2);
+                resultantAction += " " + (String.Equals(info.resultant_action_correlation, "AND", StringComparison.OrdinalIgnoreCase) ? "AND" : "THEN") + " " + (String.IsNullOrEmpty(info.resultant_action2) || String.Equals(info.resultant_action2, "None", StringComparison.OrdinalIgnoreCase) ? "NONE" : info.resultant_action2);
+// EC001 End
                 sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
+// EC001 Begin
+                /*
                 sbReq.Append(String.Format("&event_id={0}&desc={1}&triggering_logic={2}&operProfile_id={3}", info.event_id, info.desc, info.triggering_logic, info.operProfile_id));
                 sbReq.Append(String.Format("&resultant_action={0}&event_log={1}&enable={2}", info.resultant_action, eventLog, eventEnable));
                 sbReq.Append(String.Format("&inventoryEnablingTrigger={0}&inventoryDisablingTrigger={1}", info.inventoryEnablingTrigger, info.inventoryDisablingTrigger));
                 sbReq.Append(String.Format("&inventoryEnablingAction={0}&inventoryDisablingAction={1}&exclusivity={2}", info.inventoryEnablingAction, info.inventoryDisablingAction, info.exclusivity));
+                */
+                sbReq.Append("&event_id=" + Uri.EscapeDataString(info.event_id ?? ""));
+                sbReq.Append("&desc=" + Uri.EscapeDataString(info.desc ?? ""));
+                sbReq.Append("&triggering_logic=" + Uri.EscapeDataString(info.triggering_logic ?? ""));
+                sbReq.Append("&operProfile_id=" + Uri.EscapeDataString(info.operProfile_id ?? ""));
+                
+                sbReq.Append("&resultant_action=" + Uri.EscapeDataString(resultantAction ?? ""));
+                sbReq.Append("&event_log=" + eventLog);
+                sbReq.Append("&enable=" + eventEnable);
+                
+                sbReq.Append("&inventoryEnablingTrigger=" + Uri.EscapeDataString(info.inventoryEnablingTrigger ?? ""));
+                sbReq.Append("&inventoryDisablingTrigger=" + Uri.EscapeDataString(info.inventoryDisablingTrigger ?? ""));
+                
+                sbReq.Append("&inventoryEnablingAction=" + Uri.EscapeDataString(enablingAction ?? ""));
+                sbReq.Append("&inventoryDisablingAction=" + Uri.EscapeDataString(disablingAction ?? ""));
+                
+                sbReq.Append("&exclusivity=" + Uri.EscapeDataString(info.exclusivity ?? ""));
+                
+                sbReq.Append("&duplicateEliminationWindow=" + info.duplicateEliminationWindow.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                
+                sbReq.Append("&antennaDifferentiation=" + (info.antennaDifferentiation ? "true" : "false"));
 
-                string resp = sendHTTPRequest(sbReq.ToString());
+                string requestUrl = sbReq.ToString();
+                System.Diagnostics.Debug.WriteLine("addEvent HTTP Request: " + requestUrl);
+
+                // string resp = sendHTTPRequest(sbReq.ToString());
+                string resp = sendHTTPRequest(requestUrl);
+// EC001 End
                 if (resp == null) return false;
                 XmlDocument doc = new XmlDocument();
                 doc.LoadXml(resp);
@@ -2735,14 +3447,51 @@ namespace CSL
                 StringBuilder sbReq = new StringBuilder();
                 string eventEnable = (info.enable == true) ? "true" : "false";
                 string eventLog = (info.event_log == true) ? "true" : "false";
-
+// EC001 Begin
+                string enablingAction = String.Equals(info.inventoryEnablingAction, "None", StringComparison.OrdinalIgnoreCase) ? "NONE" : info.inventoryEnablingAction;
+                string disablingAction = String.Equals(info.inventoryDisablingAction, "None", StringComparison.OrdinalIgnoreCase) ? "NONE" : info.inventoryDisablingAction;
+                string resultantAction = String.Equals(info.resultant_action, "None", StringComparison.OrdinalIgnoreCase) ? "NONE" : info.resultant_action;
+                string enablingTrigger = String.Equals(info.inventoryEnablingTrigger, "alwayson", StringComparison.OrdinalIgnoreCase) ? "Always On" : info.inventoryEnablingTrigger;
+                string disablingTrigger = String.Equals(info.inventoryDisablingTrigger, "neverstop", StringComparison.OrdinalIgnoreCase) ? "Never Stop" : info.inventoryDisablingTrigger;
+                // ALWAYS include the correlation and second action, even when both actions are NONE.
+                enablingAction += " " + (String.Equals(info.inventoryEnablingActionCorrelation, "AND", StringComparison.OrdinalIgnoreCase) ? "AND" : "THEN") + " " + (String.IsNullOrEmpty(info.inventoryEnablingAction2) || String.Equals(info.inventoryEnablingAction2, "None", StringComparison.OrdinalIgnoreCase) ? "NONE" : info.inventoryEnablingAction2);
+                disablingAction += " " + (String.Equals(info.inventoryDisablingActionCorrelation, "AND", StringComparison.OrdinalIgnoreCase) ? "AND" : "THEN") + " " + (String.IsNullOrEmpty(info.inventoryDisablingAction2) || String.Equals(info.inventoryDisablingAction2, "None", StringComparison.OrdinalIgnoreCase) ? "NONE" : info.inventoryDisablingAction2);
+                resultantAction += " " + (String.Equals(info.resultant_action_correlation, "AND", StringComparison.OrdinalIgnoreCase) ? "AND" : "THEN") + " " + (String.IsNullOrEmpty(info.resultant_action2) || String.Equals(info.resultant_action2, "None", StringComparison.OrdinalIgnoreCase) ? "NONE" : info.resultant_action2);
+// EC001 End
                 sbReq.Append(String.Format("{0}API?command={1}&session_id={2}", httpUri.AbsoluteUri, cmd, SessionId));
+// EC001 Begin
+                /*
                 sbReq.Append(String.Format("&event_id={0}&desc={1}&triggering_logic={2}&operProfile_id={3}", info.event_id, info.desc, info.triggering_logic, info.operProfile_id));
                 sbReq.Append(String.Format("&resultant_action={0}&event_log={1}&enable={2}", info.resultant_action, eventLog, eventEnable));
                 sbReq.Append(String.Format("&inventoryEnablingTrigger={0}&inventoryDisablingTrigger={1}", info.inventoryEnablingTrigger, info.inventoryDisablingTrigger));
                 sbReq.Append(String.Format("&inventoryEnablingAction={0}&inventoryDisablingAction={1}&exclusivity={2}", info.inventoryEnablingAction, info.inventoryDisablingAction, info.exclusivity));
+                */
+                sbReq.Append("&event_id=" + Uri.EscapeDataString(info.event_id ?? ""));
+                sbReq.Append("&desc=" + Uri.EscapeDataString(info.desc ?? ""));
+                sbReq.Append("&triggering_logic=" + Uri.EscapeDataString(info.triggering_logic ?? ""));
+                sbReq.Append("&operProfile_id=" + Uri.EscapeDataString(info.operProfile_id ?? ""));
+                
+                sbReq.Append("&resultant_action=" + Uri.EscapeDataString(resultantAction ?? ""));
+                sbReq.Append("&event_log=" + eventLog);
+                sbReq.Append("&enable=" + eventEnable);
+                
+                sbReq.Append("&inventoryEnablingTrigger=" + Uri.EscapeDataString(enablingTrigger ?? ""));
+                sbReq.Append("&inventoryDisablingTrigger=" + Uri.EscapeDataString(disablingTrigger ?? ""));
 
-                string resp = sendHTTPRequest(sbReq.ToString());
+                sbReq.Append("&inventoryEnablingAction=" + Uri.EscapeDataString(enablingAction ?? ""));
+                sbReq.Append("&inventoryDisablingAction=" + Uri.EscapeDataString(disablingAction ?? ""));
+
+                sbReq.Append("&exclusivity=" + (String.Equals(info.exclusivity, "Exclusive", StringComparison.OrdinalIgnoreCase) || String.Equals(info.exclusivity, "true", StringComparison.OrdinalIgnoreCase) ? "Exclusive" : "Non-exclusive"));
+
+                sbReq.Append("&duplicateEliminationWindow=" + info.duplicateEliminationWindow.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                
+                sbReq.Append("&antennaDifferentiation=" + (info.antennaDifferentiation ? "true" : "false"));
+
+                string requestUrl = sbReq.ToString();
+                System.Diagnostics.Debug.WriteLine("modEvent HTTP Request: " + requestUrl);
+                // string resp = sendHTTPRequest(sbReq.ToString());
+                string resp = sendHTTPRequest(requestUrl);
+// EC001 End
                 if (resp == null) return false;
                 XmlDocument doc = new XmlDocument();
                 doc.LoadXml(resp);
@@ -3669,29 +4418,111 @@ namespace CSL
                 return false;
             }
         }
+// EC001 Begin
+        public bool IsTcpPortListening()
+        {
+            bool bListening = false;
 
+            if (httpUri != null && (httpUri.Scheme == Uri.UriSchemeHttp || httpUri.Scheme == Uri.UriSchemeHttps))
+            {
+                try
+                {
+                    using (System.Net.Sockets.TcpClient client = new System.Net.Sockets.TcpClient())
+                    {
+                        IAsyncResult result = client.BeginConnect(httpUri.Host, httpUri.Port, null, null);
+        
+                        if (result.AsyncWaitHandle.WaitOne(CS463_HL_API.tcpProbeTimeoutMs))
+                        {
+                            client.EndConnect(result);
+                            bListening = client.Connected;
+                        }
+                    }
+                }
+                catch (Exception)
+                {
+                    // TCP connection failed.
+					bListening = false;
+                }
+            }
+        
+            return bListening;
+        }
+// EC001 End
         public bool connect()
         {
-            if (isOnline() == true) return true;
+// EC001 Begin
+            bool bConnected = false;
 
-            //Not login yet, or cannot connect to server
-            if (ErrorCode == ERR_CODE_WEB_ERROR) return false;
+            if (IsTcpPortListening())
+            {
+                // if (isOnline() == true) return true;
+                if (isOnline() == true)
+				{
+					bConnected = true;
+				}
+                // if (ErrorCode == ERR_CODE_WEB_ERROR) return false;
+				else if (ErrorCode != ERR_CODE_WEB_ERROR)
+				{
+					//Not login yet, or cannot connect to server
+					// if (login() == true) return true;
+					bool bLoggedIn = login();
+					if (bLoggedIn == false)
+					{
+					    //Cannot login, may have other people using reader
+					    // forceLogout();
+					    bool bForcedOut = forceLogout();
+					    System.Diagnostics.Debug.WriteLine("ForceLogout result = " + bForcedOut);
+					    System.Diagnostics.Debug.WriteLine("ForceLogout error = " + ErrorMsg);
+					
+					    if (bForcedOut)
+					    {
+					        bLoggedIn = login();
+					        System.Diagnostics.Debug.WriteLine("Retry login result = " + bLoggedIn);
+					        System.Diagnostics.Debug.WriteLine("Retry login error = " + ErrorMsg);
+					    }
+					}
+					// if (login() == false) return false;
+					if (bLoggedIn == true)
+					{
+					    //check is the reader in high level api mode.
+					    // if (getAccessMode() == API_MODE.High) return true;
+					    if (getAccessMode() == API_MODE.High)
+						{
+							bConnected = true;
+						}
+					    // if (setAccessMode(API_MODE.High) == true) return true;
+						else if (setAccessMode(API_MODE.High) == true)
+						{
+							bConnected = true;
+						}
+					    // if (setAccessMode_WS(API_MODE.High) == true) return true;   //work around for 2.2.0 SP18 RC43
+						else if (setAccessMode_WS(API_MODE.High) == true)
+						{
+							bConnected = true;
+						}
+					}
+					else
+					{
+						bConnected = false;
+						// Preserve the error returned by the failed login()
+						if (String.IsNullOrEmpty(ErrorMsg))
+						{
+							ErrorMsg = "Login failed after ForceLogout and retry!";
+						}
+						
+						System.Diagnostics.Debug.WriteLine("Connection failed: " + ErrorMsg);
+					}
+				}
+			}
+		    else
+		    {
+		        ErrorCode = ERR_CODE_WEB_ERROR;
+		        ErrorMsg = String.Format("TCP port {0} on {1} is not reachable or listening!", httpUri?.Port ?? 0, httpUri?.Host ?? "Unknown");
+		    }
 
-            if (login() == true) return true;
-
-            //Cannot login, may have other people using reader
-            forceLogout();
-
-            if (login() == false) return false;
-
-            //check is the reader in high level api mode.
-            if (getAccessMode() == API_MODE.High) return true;
-
-            if (setAccessMode(API_MODE.High) == true) return true;
-
-            if (setAccessMode_WS(API_MODE.High) == true) return true;   //work around for 2.2.0 SP18 RC43
-
-            return false;
+            // return false;
+            return bConnected;
+// EC001 End
         }
 
         public bool setIOPort(int io, int value)
@@ -5262,6 +6093,19 @@ namespace CSL
     {
         public string profile_id;
         public string modulation_profile;
+// EC001 Begin
+        public int link_profile;
+        public Int32 target;
+        public Int32 retry;
+        public bool tagFocus;
+        public bool fastId;
+        public string queryAlgorithm;
+        public decimal reflectedPowerThreshold = 24.0m;
+        public List<string> preFilters;
+        public string postFilter;
+        public bool reconfigAntennaPortError;
+        public int retryErrorAntennaPortTime;
+// EC001 End
         public Int32 population;
         public Int32 session_no;
         public string capture_mode;
@@ -5276,10 +6120,19 @@ namespace CSL
         public bool ant4_enable;
         public bool profile_enable;
         public string trigger;
+// EC001 Begin
         public string ant1_power;
         public string ant2_power;
         public string ant3_power;
         public string ant4_power;
+        public string ant1_dwell;
+        public string ant2_dwell;
+        public string ant3_dwell;
+        public string ant4_dwell;
+        public string[] antennaPower = new string[16];
+        public string[] antennaDwell = new string[16];
+        public bool nonContinuousInventory;
+// EC001 End
         public string transmit_power;
         public Int32 estTagTime;
         public bool automaticSearch;
@@ -5287,6 +6140,16 @@ namespace CSL
         public bool LBT;
         public string tagModel;
         public string memoryBank;           // Bank0, Bank2, Bank3
+// EC001 Begin
+        public bool extraBank1Enabled;
+        public string extraBank1;
+        public int offsetBank1;
+        public int wordCntBank1;
+        public bool extraBank2Enabled;
+        public string extraBank2;
+        public int offsetBank2;
+        public int wordCntBank2;
+// EC001 End
         public string antennaPortScheme;    //true - Separated, false - Combined
         public Int32 RxSensitivity = 0;
         public string RxSensitivityValue1;
@@ -5354,6 +6217,9 @@ namespace CSL
         public string capture_point;
         public string logic;
         public string PC;
+// EC001 Begin
+        public string state_mode;
+// EC001 End 
     }
 
     public class RESULTANT_ACTION_INFO
@@ -5362,7 +6228,17 @@ namespace CSL
         public string action_id = "DemoAction";
         public string desc = "Demo Action";
         public string action_mode = "Do Nothing (Only Show on Screen)";
+// EC001 Begin
+        public string action = string.Empty;
+        public string condition = "None";
+        public string data_format_id = string.Empty;
+        public string condition_logic;
 
+        // Display
+        public string display_format_id = string.Empty;
+        public string display_time_factor_type = "Multiplicative";
+        public decimal display_time_factor = 1.1M;
+// EC001 End 
         //Output Port
         public string pulse_logic = string.Empty;
         public string pulse_mode = string.Empty;
@@ -5405,6 +6281,16 @@ namespace CSL
         public string operProfile_id = "Default Profile";           //Must be "Default Profile"
         public string resultant_action = "Demo Action";             //ID of actions. A1 THEN A2
         public string triggering_logic = "Demo Trigger";            //ID of trigger
+// EC001 Begin
+        public string inventoryEnablingAction2 = string.Empty;
+        public string inventoryDisablingAction2 = string.Empty;
+        public string resultant_action2 = string.Empty;
+        public string inventoryEnablingActionCorrelation = string.Empty;
+        public string inventoryDisablingActionCorrelation = string.Empty;
+        public string resultant_action_correlation = string.Empty;
+        public int duplicateEliminationWindow = 0;
+        public bool antennaDifferentiation = false;
+// EC001 End
     }
 
     public class API_MODE

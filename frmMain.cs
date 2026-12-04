@@ -17,7 +17,12 @@ namespace CS463_HL_CS
     {
         CS463_HL_API reader1 = new CS463_HL_API();
         TrustedServer server = new TrustedServer();
-
+// EC001 Begin
+        private string selectedReaderIP = "";
+        private string selectedReaderModel = "";
+        private bool bReaderConfirmed = false;
+        private bool bInitializingReader = false;
+// EC001 End
         System.Collections.ArrayList InstantTags = new System.Collections.ArrayList();
 
         DataTable tagsTable = new DataTable("Tags");
@@ -31,9 +36,19 @@ namespace CS463_HL_CS
             reader1.api_log_level = LOG_LEVEL.Disabled;
 
             InitializeComponent();
-            this.Text = String.Format("CS463 Demo (High Level API) - {0}", Application.ProductVersion);
+// EC001 Begin
+            this.Shown += frmMain_Shown;
+			lblAppTitle.Text = "CSL HTTP API Demo";
+			lblAppTitle.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
+			lblAppTitle.ForeColor = Color.Red;
+			this.pnlTitle_Resize(pnlTitle, EventArgs.Empty);
+            // this.Text = String.Format("CS463 Demo (High Level API) - {0}", Application.ProductVersion);
+            this.Text = String.Format("CSL RFID Reader Demo (High Level API) - {0}", Application.ProductVersion);
+            tmrClock.Interval = 1000;
             tmrClock.Enabled = true;
-            tsslClock.Text = String.Format("{0} {1}", DateTime.Now.ToShortDateString(), DateTime.Now.ToShortTimeString());
+            // tsslClock.Text = String.Format("{0} {1}", DateTime.Now.ToShortDateString(), DateTime.Now.ToShortTimeString());
+            tsslClock.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+// EC001 End
 
             loadUserSettings();
 
@@ -80,9 +95,18 @@ namespace CS463_HL_CS
             server.InventoryEvent += new InventoryEventHandler(this.reader1_InventoryEvent);
 
             updateLayout();
-
+// EC001 Begin
+            UpdateReaderUI();
+// EC001 End
         }
-
+// EC001 Begin
+        private void UpdateReaderUI()
+        {
+            txtURI.ReadOnly = bReaderConfirmed;
+            btnConnect.Text = bReaderConfirmed || String.IsNullOrEmpty(selectedReaderModel) ? "Another Reader" : "Connect";
+            menuStrip1.Enabled = bReaderConfirmed;
+        }
+// EC001 End
         private void loadUserSettings()
         {
             reader1.login_name = (string)Application.UserAppDataRegistry.GetValue("LoginName", "root");
@@ -104,7 +128,10 @@ namespace CS463_HL_CS
 
         private void tmrClock_Tick(object sender, EventArgs e)
         {
-            tsslClock.Text = String.Format("{0} {1}", DateTime.Now.ToShortDateString(), DateTime.Now.ToShortTimeString());
+// EC001 Begin
+            // tsslClock.Text = String.Format("{0} {1}", DateTime.Now.ToShortDateString(), DateTime.Now.ToShortTimeString());
+            tsslClock.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+// EC001 End
         }
 
         private void Main_FormClosing(object sender, FormClosingEventArgs e)
@@ -342,43 +369,154 @@ namespace CS463_HL_CS
 
         private void readerIDToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            frmReaderID frm = new frmReaderID();
+// EC001 Begin
+            // frmReaderID frm = new frmReaderID();
+            frmReaderID frm = new frmReaderID(selectedReaderModel);
+// EC001 End
             frm.ShowDialog();
         }
-
+// EC001 Begin
+        private bool SelectReaderModel(string currentIP)
+        {
+            if (selectedReaderIP != currentIP || selectedReaderModel == "")
+            {
+                using (Form dialog = new Form())
+                {
+                    dialog.Text = "Select Reader Model";
+                    dialog.StartPosition = FormStartPosition.CenterParent;
+                    dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
+                    dialog.ClientSize = new Size(300, 260);
+                    dialog.MaximizeBox = false;
+                    dialog.MinimizeBox = false;
+                    dialog.ShowInTaskbar = false;
+        
+                    Label label = new Label();
+                    label.Text = "Select the physical reader model:";
+                    label.Location = new Point(20, 15);
+                    label.AutoSize = true;
+                    dialog.Controls.Add(label);
+        
+                    string[] models =
+                    {
+                        "CS203XL",
+                        "CS203X",
+                        "CS463",
+                        "CS468XJ"
+                    };
+        
+                    RadioButton[] radioButtons = new RadioButton[models.Length];
+        
+                    for (int i = 0; i < models.Length; i++)
+                    {
+                        radioButtons[i] = new RadioButton();
+                        radioButtons[i].Text = models[i];
+                        radioButtons[i].Location = new Point(30, 50 + i * 35);
+                        radioButtons[i].AutoSize = true;
+                        dialog.Controls.Add(radioButtons[i]);
+                    }
+        
+                    Button btnOK = new Button();
+                    btnOK.Text = "OK";
+                    btnOK.Location = new Point(110, 210);
+                    btnOK.DialogResult = DialogResult.OK;
+        
+                    Button btnCancel = new Button();
+                    btnCancel.Text = "Cancel";
+                    btnCancel.Location = new Point(200, 210);
+                    btnCancel.DialogResult = DialogResult.Cancel;
+        
+                    dialog.Controls.Add(btnOK);
+                    dialog.Controls.Add(btnCancel);
+        
+                    dialog.AcceptButton = btnOK;
+                    dialog.CancelButton = btnCancel;
+        
+                    if (dialog.ShowDialog(this) == DialogResult.OK)
+                    {
+                        for (int i = 0; i < radioButtons.Length; i++)
+                        {
+                            if (radioButtons[i].Checked)
+                            {
+                                selectedReaderIP = currentIP;
+                                selectedReaderModel = models[i];
+                            }
+                        }
+                    }
+                }
+            }
+        
+            return selectedReaderIP == currentIP &&
+                   selectedReaderModel != "";
+        }
+/*
         private void operationProfileToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmOperationProfile frm = new frmOperationProfile();
             frm.ShowDialog();
         }
-
+*/
+        private void operationProfileToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            Uri uri;
+        
+            if (Uri.TryCreate(txtURI.Text, UriKind.Absolute, out uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+            {
+                string currentIP = uri.Authority.ToLowerInvariant();
+        
+                if (SelectReaderModel(currentIP))
+                {
+                    frmOperationProfile frm = new frmOperationProfile(selectedReaderModel);
+                    frm.ShowDialog();
+                }
+            }
+            else
+            {
+                MessageBox.Show("Invalid reader URI.");
+            }
+        }
+// EC001 End
         private void captureNameToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            frmCapturePointName frm = new frmCapturePointName();
+// EC001 Begin
+            // frmCapturePointName frm = new frmCapturePointName();
+            frmCapturePointName frm = new frmCapturePointName(selectedReaderModel);
+// EC001 End
             frm.ShowDialog();
         }
 
         private void trustedServerToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            frmTrustedServer frm = new frmTrustedServer();
+// EC001 Begin
+            // frmTrustedServer frm = new frmTrustedServer();
+            frmTrustedServer frm = new frmTrustedServer(selectedReaderModel);
+// EC001 End
             frm.ShowDialog();
         }
 
         private void triggerToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            frmTrigger frm = new frmTrigger();
+// EC001 Begin
+            // frmTrigger frm = new frmTrigger();
+            frmTrigger frm = new frmTrigger(selectedReaderModel);
+// EC001 End
             frm.ShowDialog();
         }
 
         private void resultantActionToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            frmResultantAction frm = new frmResultantAction();
+// EC001 Begin
+            // frmResultantAction frm = new frmResultantAction();
+            frmResultantAction frm = new frmResultantAction(selectedReaderModel);
+// EC001 End
             frm.ShowDialog();
         }
 
         private void eventToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            frmEvent frm = new frmEvent();
+// EC001 Begin
+            // frmEvent frm = new frmEvent();
+            frmEvent frm = new frmEvent(selectedReaderModel);
+// EC001 End
             frm.ShowDialog();
         }
 
@@ -433,14 +571,20 @@ namespace CS463_HL_CS
 
         private void txtURI_TextChanged(object sender, EventArgs e)
         {
-            try
+// EC001 Begin
+            Uri u;
+
+            // try
+            if (Uri.TryCreate(txtURI.Text, UriKind.Absolute, out u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps))
             {
-                Uri u = new Uri(txtURI.Text);
+                // Uri u = new Uri(txtURI.Text);
                 reader1.setURI(txtURI.Text);
                 txtURI.ForeColor = Color.Black;
                 Application.UserAppDataRegistry.SetValue("URI", txtURI.Text, Microsoft.Win32.RegistryValueKind.String);
             }
-            catch (UriFormatException)
+            // catch (UriFormatException)
+			else
+// EC001 End
             {
                 txtURI.ForeColor = Color.Red;
             }
@@ -780,10 +924,203 @@ namespace CS463_HL_CS
 
         private void frmMain_Load(object sender, EventArgs e)
         {
-            tabControl1.TabPages.Remove(tabGetCaptureTags);
+			tabControl1.TabPages.Remove(tabGetCaptureTags);
             tabControl1.TabPages.Remove(tabPollingTriggerByClient);
+// EC001 Begin
+            selectedReaderIP = "";
+            selectedReaderModel = "";
+            bReaderConfirmed = false;
+            bInitializingReader = true;
+            txtURI.Clear();
+            bInitializingReader = false;
+            uCODEDNAToolStripMenuItem.Visible = false;
+            UpdateReaderUI();
+// EC001 End
+        }
+// EC001 Begin
+        private void frmMain_Shown(object sender, EventArgs e)
+        {
+            if (String.IsNullOrWhiteSpace(txtURI.Text))
+            {
+                BeginReaderSelection();
+            }
         }
 
+        private void BeginReaderSelection()
+        {
+            // Clear previous reader state
+            bReaderConfirmed = false;
+            bInitializingReader = false;
+            selectedReaderModel = "";
+            selectedReaderIP = "";
+            // Clear and unlock URI
+			txtURI.ReadOnly = false;
+            txtURI.Clear();
+        
+            UpdateReaderUI();
+        
+            if (SelectReaderModel(""))
+            {
+                string defaultIP = selectedReaderModel == "CS203XL" ? "192.168.25.203" : "192.168.25.160";
+                txtURI.Text = "http://" + defaultIP + "/";
+            }
+			else
+			{
+                // Cancel, 'X' or no radio button selected
+                bReaderConfirmed = false;
+                selectedReaderModel = "";
+                selectedReaderIP = "";
+                txtURI.Clear();
+			}
+
+            UpdateReaderUI();
+            // Focus URI textbox
+            txtURI.Focus();
+            txtURI.SelectAll();
+        }
+
+        private bool ValidateReaderURI(string uriText, out Uri readerURI)
+        {
+            bool bIpIsValid = false;
+            readerURI = null;
+        
+            Uri uri;
+            System.Net.IPAddress ip;
+        
+            if (Uri.TryCreate(uriText.Trim(), UriKind.Absolute, out uri))
+            {
+                if ((uri.Scheme == Uri.UriSchemeHttp || 
+                     uri.Scheme == Uri.UriSchemeHttps) &&
+                    System.Net.IPAddress.TryParse(uri.Host, out ip) &&
+                    ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork &&
+                    !ip.Equals(System.Net.IPAddress.Any) &&
+                    !ip.Equals(System.Net.IPAddress.Broadcast) &&
+                    String.IsNullOrEmpty(uri.UserInfo) &&
+                    uri.AbsolutePath == "/" &&
+                    String.IsNullOrEmpty(uri.Query) &&
+                    String.IsNullOrEmpty(uri.Fragment))
+                {
+                    readerURI = uri;
+                    bIpIsValid = true;
+                }
+            }
+        
+            return bIpIsValid;
+        }
+
+        private void btnConnect_Click(object sender, EventArgs e)
+        {
+            if (btnConnect.Text == "Another Reader")
+            {
+                // Reset reader state
+                bReaderConfirmed = false;
+                bInitializingReader = false;
+                selectedReaderModel = "";
+                selectedReaderIP = "";
+                // Clear URI
+                txtURI.ReadOnly = false;
+                txtURI.Clear();
+                BeginReaderSelection();
+            }
+            else if (btnConnect.Text == "Connect")
+			{
+                if (bReaderConfirmed == false)
+                {
+                    bool bModelReady = !String.IsNullOrEmpty(selectedReaderModel);
+    
+                    if (bModelReady == false || String.IsNullOrWhiteSpace(txtURI.Text))
+                    {
+                    	BeginReaderSelection();
+    					bModelReady = !String.IsNullOrEmpty(selectedReaderModel);
+                    }
+    
+                    if (bModelReady == true)
+                    {
+    					Uri readerURI;
+    					bool bIpOkay = ValidateReaderURI(txtURI.Text, out readerURI);
+    
+                        if (bIpOkay == true)
+    					{
+                            reader1.setURI(readerURI.AbsoluteUri);
+                
+                            // TCP port pre-check only.
+                            // Full API login remains in the existing connection workflow.
+                            if (reader1.IsTcpPortListening())
+                            {
+        						selectedReaderIP = readerURI.Host;
+        						bReaderConfirmed = true;
+                                Application.UserAppDataRegistry.SetValue("URI", readerURI.AbsoluteUri, Microsoft.Win32.RegistryValueKind.String);
+                                MessageBox.Show(
+                                    "Reader connection successful.\n\n" +
+                                    "Model: " + selectedReaderModel + "\n" +
+                                    "IP Address: " + selectedReaderIP,
+                                    "Reader Connected",
+                                    MessageBoxButtons.OK,
+                                    MessageBoxIcon.Information);
+                                UpdateReaderUI();
+                            }
+                            else
+                            {
+                                MessageBox.Show(
+                                    "Cannot reach reader [" + readerURI.Host + "] at TCP port " + readerURI.Port,
+                                    "Connect Reader",
+                                    MessageBoxButtons.OK,
+                                    MessageBoxIcon.Error);
+
+                                txtURI.SelectAll();
+                                txtURI.Focus();
+							}
+                        }
+                        else
+                        {
+                            Uri parseURI;
+                            string ipText = txtURI.Text.Trim();
+                            
+                            if (Uri.TryCreate(ipText, UriKind.Absolute, out parseURI))
+                            {
+                            	ipText = parseURI.Host;
+                            }
+        
+                            MessageBox.Show(
+                                "[" + ipText + "] is not a valid IP address!\n" + 
+                                "Please select a reader model and enter a valid " +
+                                "HTTP/HTTPS IPv4 reader URI.",
+                                "Invalid Reader URI",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Warning);
+                
+                            txtURI.Focus();
+                        }
+                    }
+                    else
+                    {
+                        // Stop any active reader operations and close the
+                        // previous reader session before changing readers.
+                        // Do not forceLogout() another user's session.
+                        bReaderConfirmed = false;
+                        selectedReaderModel = "";
+                        selectedReaderIP = "";
+                
+                        bInitializingReader = true;
+                        txtURI.Clear();
+                        bInitializingReader = false;
+                
+                        UpdateReaderUI();
+                        BeginReaderSelection();
+                    }
+    			}
+    			else
+    			{
+    				// Toggle to reader-selection state
+    				bReaderConfirmed = false;
+    				selectedReaderModel = "";
+    				selectedReaderIP = "";
+    			}
+			}
+
+			UpdateReaderUI();
+        }
+// EC001 End
         private void newTagGroupToolStripMenuItem_Click(object sender, EventArgs e)
         {
             Form_NewTagGroup frm = new Form_NewTagGroup();
@@ -819,5 +1156,36 @@ namespace CS463_HL_CS
             Form_UCODEDNA frm = new Form_UCODEDNA();
             frm.ShowDialog();
         }
+// EC001 Begin
+        private void txtURI_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter && String.IsNullOrWhiteSpace(txtURI.Text))
+            {
+                // Prevent Enter from activating the Connect button
+                e.SuppressKeyPress = true;
+                e.Handled = true;
+            
+                // Reset reader states
+                bReaderConfirmed = false;
+                bInitializingReader = false;
+                selectedReaderModel = "";
+                selectedReaderIP = "";
+            
+                txtURI.ReadOnly = false;
+                txtURI.Clear();
+            
+                UpdateReaderUI();
+            
+                // Open model selection once
+                BeginReaderSelection();
+            }
+        }
+
+        private void pnlTitle_Resize(object sender, EventArgs e)
+        {
+            lblAppTitle.Left = (pnlTitle.ClientSize.Width - lblAppTitle.Width) / 2;
+            lblAppTitle.Top = (pnlTitle.ClientSize.Height - lblAppTitle.Height) / 2;
+        }
+        // EC001 End
     }
 }

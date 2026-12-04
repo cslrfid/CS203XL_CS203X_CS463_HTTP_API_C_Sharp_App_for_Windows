@@ -68,6 +68,7 @@ namespace CS463_HL_CS
             this.txtAlertPort = new System.Windows.Forms.TextBox();
             this.tabControl1 = new System.Windows.Forms.TabControl();
             this.tabGeneral = new System.Windows.Forms.TabPage();
+            this.btnConnect = new System.Windows.Forms.Button();
             this.label10 = new System.Windows.Forms.Label();
             this.cbLogLevel = new System.Windows.Forms.ComboBox();
             this.label7 = new System.Windows.Forms.Label();
@@ -98,6 +99,10 @@ namespace CS463_HL_CS
             this.tabSystemMessages = new System.Windows.Forms.TabPage();
             this.pbLogo = new System.Windows.Forms.PictureBox();
             this.tmrPolling = new System.Windows.Forms.Timer(this.components);
+            this.pnlTitle = new System.Windows.Forms.Panel();
+            this.lblAppTitle = new System.Windows.Forms.Label();
+            this.pnlInformation = new System.Windows.Forms.Panel();
+            this.lblInformation = new System.Windows.Forms.Label();
             this.statusStrip1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvTags)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.numTagLiveTime)).BeginInit();
@@ -113,6 +118,8 @@ namespace CS463_HL_CS
             ((System.ComponentModel.ISupportInitialize)(this.numPollingTmr)).BeginInit();
             this.tabSystemMessages.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pbLogo)).BeginInit();
+            this.pnlTitle.SuspendLayout();
+            this.pnlInformation.SuspendLayout();
             this.SuspendLayout();
             // 
             // statusStrip1
@@ -124,7 +131,7 @@ namespace CS463_HL_CS
             this.tsslAlert,
             this.tsslCount,
             this.tsslClock});
-            this.statusStrip1.Location = new System.Drawing.Point(0, 28);
+            this.statusStrip1.Location = new System.Drawing.Point(0, 64);
             this.statusStrip1.Name = "statusStrip1";
             this.statusStrip1.Size = new System.Drawing.Size(792, 27);
             this.statusStrip1.SizingGrip = false;
@@ -210,27 +217,27 @@ namespace CS463_HL_CS
             this.txtMsg.Multiline = true;
             this.txtMsg.Name = "txtMsg";
             this.txtMsg.ScrollBars = System.Windows.Forms.ScrollBars.Both;
-            this.txtMsg.Size = new System.Drawing.Size(502, 103);
+            this.txtMsg.Size = new System.Drawing.Size(502, 109);
             this.txtMsg.TabIndex = 14;
             // 
             // dgvTags
             // 
             this.dgvTags.AllowUserToAddRows = false;
             this.dgvTags.AllowUserToDeleteRows = false;
-            this.dgvTags.Location = new System.Drawing.Point(0, 180);
+            this.dgvTags.Location = new System.Drawing.Point(0, 240);
             this.dgvTags.MultiSelect = false;
             this.dgvTags.Name = "dgvTags";
             this.dgvTags.ReadOnly = true;
             this.dgvTags.RowHeadersWidthSizeMode = System.Windows.Forms.DataGridViewRowHeadersWidthSizeMode.DisableResizing;
             this.dgvTags.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dgvTags.Size = new System.Drawing.Size(792, 420);
+            this.dgvTags.Size = new System.Drawing.Size(792, 381);
             this.dgvTags.TabIndex = 13;
             this.dgvTags.CellToolTipTextNeeded += new System.Windows.Forms.DataGridViewCellToolTipTextNeededEventHandler(this.dgvTags_CellToolTipTextNeeded);
             // 
             // label1
             // 
             this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(9, 26);
+            this.label1.Location = new System.Drawing.Point(9, 40);
             this.label1.Name = "label1";
             this.label1.Size = new System.Drawing.Size(26, 13);
             this.label1.TabIndex = 3;
@@ -238,17 +245,18 @@ namespace CS463_HL_CS
             // 
             // txtURI
             // 
-            this.txtURI.Location = new System.Drawing.Point(116, 23);
+            this.txtURI.Location = new System.Drawing.Point(46, 38);
             this.txtURI.Name = "txtURI";
-            this.txtURI.Size = new System.Drawing.Size(368, 20);
+            this.txtURI.Size = new System.Drawing.Size(238, 20);
             this.txtURI.TabIndex = 4;
             this.txtURI.Text = "http://192.168.25.208/";
             this.txtURI.TextChanged += new System.EventHandler(this.txtURI_TextChanged);
+            this.txtURI.KeyDown += new System.Windows.Forms.KeyEventHandler(this.txtURI_KeyDown);
             // 
             // label3
             // 
             this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(9, 62);
+            this.label3.Location = new System.Drawing.Point(9, 78);
             this.label3.Name = "label3";
             this.label3.Size = new System.Drawing.Size(101, 13);
             this.label3.TabIndex = 7;
@@ -257,7 +265,7 @@ namespace CS463_HL_CS
             // numTagLiveTime
             // 
             this.numTagLiveTime.Enabled = false;
-            this.numTagLiveTime.Location = new System.Drawing.Point(116, 60);
+            this.numTagLiveTime.Location = new System.Drawing.Point(116, 75);
             this.numTagLiveTime.Maximum = new decimal(new int[] {
             65535,
             0,
@@ -280,7 +288,7 @@ namespace CS463_HL_CS
             // btnClearTable
             // 
             this.btnClearTable.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnClearTable.Location = new System.Drawing.Point(515, 155);
+            this.btnClearTable.Location = new System.Drawing.Point(515, 210);
             this.btnClearTable.Name = "btnClearTable";
             this.btnClearTable.Size = new System.Drawing.Size(272, 23);
             this.btnClearTable.TabIndex = 2;
@@ -295,9 +303,9 @@ namespace CS463_HL_CS
             this.settingsToolStripMenuItem,
             this.miscToolStripMenuItem,
             this.uCODEDNAToolStripMenuItem});
-            this.menuStrip1.Location = new System.Drawing.Point(0, 0);
+            this.menuStrip1.Location = new System.Drawing.Point(0, 40);
             this.menuStrip1.Name = "menuStrip1";
-            this.menuStrip1.Size = new System.Drawing.Size(792, 28);
+            this.menuStrip1.Size = new System.Drawing.Size(792, 24);
             this.menuStrip1.TabIndex = 12;
             this.menuStrip1.Text = "menuStrip1";
             // 
@@ -306,13 +314,13 @@ namespace CS463_HL_CS
             this.fileToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.saveTagsToFileToolStripMenuItem});
             this.fileToolStripMenuItem.Name = "fileToolStripMenuItem";
-            this.fileToolStripMenuItem.Size = new System.Drawing.Size(44, 24);
+            this.fileToolStripMenuItem.Size = new System.Drawing.Size(37, 20);
             this.fileToolStripMenuItem.Text = "&File";
             // 
             // saveTagsToFileToolStripMenuItem
             // 
             this.saveTagsToFileToolStripMenuItem.Name = "saveTagsToFileToolStripMenuItem";
-            this.saveTagsToFileToolStripMenuItem.Size = new System.Drawing.Size(184, 24);
+            this.saveTagsToFileToolStripMenuItem.Size = new System.Drawing.Size(156, 22);
             this.saveTagsToFileToolStripMenuItem.Text = "Save tags to file";
             this.saveTagsToFileToolStripMenuItem.Click += new System.EventHandler(this.saveTagsToFileToolStripMenuItem_Click);
             // 
@@ -327,55 +335,55 @@ namespace CS463_HL_CS
             this.resultantActionToolStripMenuItem,
             this.eventToolStripMenuItem});
             this.settingsToolStripMenuItem.Name = "settingsToolStripMenuItem";
-            this.settingsToolStripMenuItem.Size = new System.Drawing.Size(74, 24);
+            this.settingsToolStripMenuItem.Size = new System.Drawing.Size(61, 20);
             this.settingsToolStripMenuItem.Text = "&Settings";
             // 
             // readerIDToolStripMenuItem
             // 
             this.readerIDToolStripMenuItem.Name = "readerIDToolStripMenuItem";
-            this.readerIDToolStripMenuItem.Size = new System.Drawing.Size(192, 24);
+            this.readerIDToolStripMenuItem.Size = new System.Drawing.Size(164, 22);
             this.readerIDToolStripMenuItem.Text = "Reader ID";
             this.readerIDToolStripMenuItem.Click += new System.EventHandler(this.readerIDToolStripMenuItem_Click);
             // 
             // operationProfileToolStripMenuItem
             // 
             this.operationProfileToolStripMenuItem.Name = "operationProfileToolStripMenuItem";
-            this.operationProfileToolStripMenuItem.Size = new System.Drawing.Size(192, 24);
+            this.operationProfileToolStripMenuItem.Size = new System.Drawing.Size(164, 22);
             this.operationProfileToolStripMenuItem.Text = "Operation Profile";
             this.operationProfileToolStripMenuItem.Click += new System.EventHandler(this.operationProfileToolStripMenuItem_Click);
             // 
             // captureNameToolStripMenuItem
             // 
             this.captureNameToolStripMenuItem.Name = "captureNameToolStripMenuItem";
-            this.captureNameToolStripMenuItem.Size = new System.Drawing.Size(192, 24);
+            this.captureNameToolStripMenuItem.Size = new System.Drawing.Size(164, 22);
             this.captureNameToolStripMenuItem.Text = "Capture Name";
             this.captureNameToolStripMenuItem.Click += new System.EventHandler(this.captureNameToolStripMenuItem_Click);
             // 
             // trustedServerToolStripMenuItem
             // 
             this.trustedServerToolStripMenuItem.Name = "trustedServerToolStripMenuItem";
-            this.trustedServerToolStripMenuItem.Size = new System.Drawing.Size(192, 24);
+            this.trustedServerToolStripMenuItem.Size = new System.Drawing.Size(164, 22);
             this.trustedServerToolStripMenuItem.Text = "Trusted Server";
             this.trustedServerToolStripMenuItem.Click += new System.EventHandler(this.trustedServerToolStripMenuItem_Click);
             // 
             // triggerToolStripMenuItem
             // 
             this.triggerToolStripMenuItem.Name = "triggerToolStripMenuItem";
-            this.triggerToolStripMenuItem.Size = new System.Drawing.Size(192, 24);
+            this.triggerToolStripMenuItem.Size = new System.Drawing.Size(164, 22);
             this.triggerToolStripMenuItem.Text = "Trigger";
             this.triggerToolStripMenuItem.Click += new System.EventHandler(this.triggerToolStripMenuItem_Click);
             // 
             // resultantActionToolStripMenuItem
             // 
             this.resultantActionToolStripMenuItem.Name = "resultantActionToolStripMenuItem";
-            this.resultantActionToolStripMenuItem.Size = new System.Drawing.Size(192, 24);
+            this.resultantActionToolStripMenuItem.Size = new System.Drawing.Size(164, 22);
             this.resultantActionToolStripMenuItem.Text = "Resultant Action";
             this.resultantActionToolStripMenuItem.Click += new System.EventHandler(this.resultantActionToolStripMenuItem_Click);
             // 
             // eventToolStripMenuItem
             // 
             this.eventToolStripMenuItem.Name = "eventToolStripMenuItem";
-            this.eventToolStripMenuItem.Size = new System.Drawing.Size(192, 24);
+            this.eventToolStripMenuItem.Size = new System.Drawing.Size(164, 22);
             this.eventToolStripMenuItem.Text = "Event";
             this.eventToolStripMenuItem.Click += new System.EventHandler(this.eventToolStripMenuItem_Click);
             // 
@@ -388,48 +396,49 @@ namespace CS463_HL_CS
             this.deleteAllMemberToolStripMenuItem,
             this.importMembersToolStripMenuItem});
             this.miscToolStripMenuItem.Name = "miscToolStripMenuItem";
-            this.miscToolStripMenuItem.Size = new System.Drawing.Size(85, 24);
+            this.miscToolStripMenuItem.Size = new System.Drawing.Size(71, 20);
             this.miscToolStripMenuItem.Text = "TagGroup";
             // 
             // newTagGroupToolStripMenuItem
             // 
             this.newTagGroupToolStripMenuItem.Name = "newTagGroupToolStripMenuItem";
-            this.newTagGroupToolStripMenuItem.Size = new System.Drawing.Size(204, 24);
+            this.newTagGroupToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
             this.newTagGroupToolStripMenuItem.Text = "New TagGroup";
             this.newTagGroupToolStripMenuItem.Click += new System.EventHandler(this.newTagGroupToolStripMenuItem_Click);
             // 
             // addMemberToolStripMenuItem
             // 
             this.addMemberToolStripMenuItem.Name = "addMemberToolStripMenuItem";
-            this.addMemberToolStripMenuItem.Size = new System.Drawing.Size(204, 24);
+            this.addMemberToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
             this.addMemberToolStripMenuItem.Text = "Add Member";
             this.addMemberToolStripMenuItem.Click += new System.EventHandler(this.addMemberToolStripMenuItem_Click);
             // 
             // deleteMemberToolStripMenuItem
             // 
             this.deleteMemberToolStripMenuItem.Name = "deleteMemberToolStripMenuItem";
-            this.deleteMemberToolStripMenuItem.Size = new System.Drawing.Size(204, 24);
+            this.deleteMemberToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
             this.deleteMemberToolStripMenuItem.Text = "Delete Member";
             this.deleteMemberToolStripMenuItem.Click += new System.EventHandler(this.deleteMemberToolStripMenuItem_Click);
             // 
             // deleteAllMemberToolStripMenuItem
             // 
             this.deleteAllMemberToolStripMenuItem.Name = "deleteAllMemberToolStripMenuItem";
-            this.deleteAllMemberToolStripMenuItem.Size = new System.Drawing.Size(204, 24);
+            this.deleteAllMemberToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
             this.deleteAllMemberToolStripMenuItem.Text = "Delete All Member";
             this.deleteAllMemberToolStripMenuItem.Click += new System.EventHandler(this.deleteAllMemberToolStripMenuItem_Click);
             // 
             // importMembersToolStripMenuItem
             // 
+            this.importMembersToolStripMenuItem.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.importMembersToolStripMenuItem.Name = "importMembersToolStripMenuItem";
-            this.importMembersToolStripMenuItem.Size = new System.Drawing.Size(204, 24);
+            this.importMembersToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
             this.importMembersToolStripMenuItem.Text = "Import Members";
             this.importMembersToolStripMenuItem.Click += new System.EventHandler(this.importMembersToolStripMenuItem_Click);
             // 
             // uCODEDNAToolStripMenuItem
             // 
             this.uCODEDNAToolStripMenuItem.Name = "uCODEDNAToolStripMenuItem";
-            this.uCODEDNAToolStripMenuItem.Size = new System.Drawing.Size(106, 24);
+            this.uCODEDNAToolStripMenuItem.Size = new System.Drawing.Size(86, 20);
             this.uCODEDNAToolStripMenuItem.Text = "UCODE DNA";
             this.uCODEDNAToolStripMenuItem.Click += new System.EventHandler(this.uCODEDNAToolStripMenuItem_Click);
             // 
@@ -468,15 +477,16 @@ namespace CS463_HL_CS
             this.tabControl1.Controls.Add(this.tabAutonomousTimeTrigger);
             this.tabControl1.Controls.Add(this.tabPollingTriggerByClient);
             this.tabControl1.Controls.Add(this.tabSystemMessages);
-            this.tabControl1.Location = new System.Drawing.Point(0, 51);
+            this.tabControl1.Location = new System.Drawing.Point(0, 100);
             this.tabControl1.Multiline = true;
             this.tabControl1.Name = "tabControl1";
             this.tabControl1.SelectedIndex = 0;
-            this.tabControl1.Size = new System.Drawing.Size(510, 129);
+            this.tabControl1.Size = new System.Drawing.Size(510, 135);
             this.tabControl1.TabIndex = 19;
             // 
             // tabGeneral
             // 
+            this.tabGeneral.Controls.Add(this.btnConnect);
             this.tabGeneral.Controls.Add(this.label10);
             this.tabGeneral.Controls.Add(this.cbLogLevel);
             this.tabGeneral.Controls.Add(this.label7);
@@ -487,19 +497,29 @@ namespace CS463_HL_CS
             this.tabGeneral.Location = new System.Drawing.Point(4, 22);
             this.tabGeneral.Name = "tabGeneral";
             this.tabGeneral.Padding = new System.Windows.Forms.Padding(3);
-            this.tabGeneral.Size = new System.Drawing.Size(502, 103);
+            this.tabGeneral.Size = new System.Drawing.Size(502, 109);
             this.tabGeneral.TabIndex = 0;
             this.tabGeneral.Text = "General";
             this.tabGeneral.UseVisualStyleBackColor = true;
             // 
+            // btnConnect
+            // 
+            this.btnConnect.Location = new System.Drawing.Point(360, 38);
+            this.btnConnect.Name = "btnConnect";
+            this.btnConnect.Size = new System.Drawing.Size(124, 23);
+            this.btnConnect.TabIndex = 12;
+            this.btnConnect.Text = "Connect";
+            this.btnConnect.UseVisualStyleBackColor = true;
+            this.btnConnect.Click += new System.EventHandler(this.btnConnect_Click);
+            // 
             // label10
             // 
-            this.label10.AutoSize = true;
-            this.label10.Location = new System.Drawing.Point(113, 7);
+            this.label10.Location = new System.Drawing.Point(43, 7);
             this.label10.Name = "label10";
-            this.label10.Size = new System.Drawing.Size(101, 13);
+            this.label10.Size = new System.Drawing.Size(266, 28);
             this.label10.TabIndex = 11;
-            this.label10.Text = "( http:// or https:// )";
+            this.label10.Text = "( http:// or https://; clear this field and press \'Enter\' to select another model" +
+    ")";
             // 
             // cbLogLevel
             // 
@@ -509,7 +529,7 @@ namespace CS463_HL_CS
             "Disable",
             "Info",
             "Verbose"});
-            this.cbLogLevel.Location = new System.Drawing.Point(350, 59);
+            this.cbLogLevel.Location = new System.Drawing.Point(350, 75);
             this.cbLogLevel.Name = "cbLogLevel";
             this.cbLogLevel.Size = new System.Drawing.Size(134, 21);
             this.cbLogLevel.TabIndex = 10;
@@ -518,7 +538,7 @@ namespace CS463_HL_CS
             // label7
             // 
             this.label7.AutoSize = true;
-            this.label7.Location = new System.Drawing.Point(278, 62);
+            this.label7.Location = new System.Drawing.Point(278, 78);
             this.label7.Name = "label7";
             this.label7.Size = new System.Drawing.Size(57, 13);
             this.label7.TabIndex = 9;
@@ -537,7 +557,7 @@ namespace CS463_HL_CS
             this.tabGetCaptureTags.Location = new System.Drawing.Point(4, 22);
             this.tabGetCaptureTags.Name = "tabGetCaptureTags";
             this.tabGetCaptureTags.Padding = new System.Windows.Forms.Padding(3);
-            this.tabGetCaptureTags.Size = new System.Drawing.Size(502, 103);
+            this.tabGetCaptureTags.Size = new System.Drawing.Size(502, 109);
             this.tabGetCaptureTags.TabIndex = 1;
             this.tabGetCaptureTags.Text = "GetCaptureTags";
             this.tabGetCaptureTags.UseVisualStyleBackColor = true;
@@ -634,7 +654,7 @@ namespace CS463_HL_CS
             this.tabAutonomousTimeTrigger.Controls.Add(this.btnAlert);
             this.tabAutonomousTimeTrigger.Location = new System.Drawing.Point(4, 22);
             this.tabAutonomousTimeTrigger.Name = "tabAutonomousTimeTrigger";
-            this.tabAutonomousTimeTrigger.Size = new System.Drawing.Size(502, 103);
+            this.tabAutonomousTimeTrigger.Size = new System.Drawing.Size(502, 109);
             this.tabAutonomousTimeTrigger.TabIndex = 2;
             this.tabAutonomousTimeTrigger.Text = "Autonomous Time Trigger";
             this.tabAutonomousTimeTrigger.UseVisualStyleBackColor = true;
@@ -720,7 +740,7 @@ namespace CS463_HL_CS
             this.tabPollingTriggerByClient.Controls.Add(this.btnPolling);
             this.tabPollingTriggerByClient.Location = new System.Drawing.Point(4, 22);
             this.tabPollingTriggerByClient.Name = "tabPollingTriggerByClient";
-            this.tabPollingTriggerByClient.Size = new System.Drawing.Size(502, 103);
+            this.tabPollingTriggerByClient.Size = new System.Drawing.Size(502, 109);
             this.tabPollingTriggerByClient.TabIndex = 3;
             this.tabPollingTriggerByClient.Text = "Polling Trigger by Client";
             this.tabPollingTriggerByClient.UseVisualStyleBackColor = true;
@@ -820,7 +840,7 @@ namespace CS463_HL_CS
             this.tabSystemMessages.Controls.Add(this.txtMsg);
             this.tabSystemMessages.Location = new System.Drawing.Point(4, 22);
             this.tabSystemMessages.Name = "tabSystemMessages";
-            this.tabSystemMessages.Size = new System.Drawing.Size(502, 103);
+            this.tabSystemMessages.Size = new System.Drawing.Size(502, 109);
             this.tabSystemMessages.TabIndex = 4;
             this.tabSystemMessages.Text = "System Messages";
             this.tabSystemMessages.UseVisualStyleBackColor = true;
@@ -828,7 +848,7 @@ namespace CS463_HL_CS
             // pbLogo
             // 
             this.pbLogo.Image = ((System.Drawing.Image)(resources.GetObject("pbLogo.Image")));
-            this.pbLogo.Location = new System.Drawing.Point(515, 51);
+            this.pbLogo.Location = new System.Drawing.Point(515, 100);
             this.pbLogo.Name = "pbLogo";
             this.pbLogo.Padding = new System.Windows.Forms.Padding(3);
             this.pbLogo.Size = new System.Drawing.Size(272, 106);
@@ -840,17 +860,63 @@ namespace CS463_HL_CS
             // 
             this.tmrPolling.Tick += new System.EventHandler(this.tmrPolling_Tick);
             // 
+            // pnlTitle
+            // 
+            this.pnlTitle.Controls.Add(this.lblAppTitle);
+            this.pnlTitle.Dock = System.Windows.Forms.DockStyle.Top;
+            this.pnlTitle.Location = new System.Drawing.Point(0, 0);
+            this.pnlTitle.Name = "pnlTitle";
+            this.pnlTitle.Size = new System.Drawing.Size(792, 40);
+            this.pnlTitle.TabIndex = 21;
+            this.pnlTitle.Resize += new System.EventHandler(this.pnlTitle_Resize);
+            // 
+            // lblAppTitle
+            // 
+            this.lblAppTitle.AutoSize = true;
+            this.lblAppTitle.Font = new System.Drawing.Font("Segoe UI", 14.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblAppTitle.ForeColor = System.Drawing.Color.Red;
+            this.lblAppTitle.Location = new System.Drawing.Point(303, 9);
+            this.lblAppTitle.Name = "lblAppTitle";
+            this.lblAppTitle.Size = new System.Drawing.Size(193, 25);
+            this.lblAppTitle.TabIndex = 0;
+            this.lblAppTitle.Text = "CSL HTTP API Demo";
+            this.lblAppTitle.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // pnlInformation
+            // 
+            this.pnlInformation.Controls.Add(this.lblInformation);
+            this.pnlInformation.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.pnlInformation.Location = new System.Drawing.Point(0, 550);
+            this.pnlInformation.Name = "pnlInformation";
+            this.pnlInformation.Size = new System.Drawing.Size(792, 50);
+            this.pnlInformation.TabIndex = 22;
+            // 
+            // lblInformation
+            // 
+            this.lblInformation.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblInformation.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblInformation.Location = new System.Drawing.Point(0, 0);
+            this.lblInformation.Name = "lblInformation";
+            this.lblInformation.Size = new System.Drawing.Size(792, 50);
+            this.lblInformation.TabIndex = 0;
+            this.lblInformation.Text = "CSL HTTP API connects to all CSL Intelligent fixed readers\r\n(Note: CSL readers mu" +
+    "st be set to \'Access Mode = \'HTTP/XML\')";
+            this.lblInformation.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
             // frmMain
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(792, 600);
+            this.Controls.Add(this.pnlInformation);
             this.Controls.Add(this.btnClearTable);
             this.Controls.Add(this.tabControl1);
             this.Controls.Add(this.pbLogo);
             this.Controls.Add(this.dgvTags);
             this.Controls.Add(this.statusStrip1);
             this.Controls.Add(this.menuStrip1);
+            this.Controls.Add(this.pnlTitle);
+            this.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.MainMenuStrip = this.menuStrip1;
             this.Name = "frmMain";
             this.Text = "CS463 Demo (High Level API)";
@@ -880,6 +946,9 @@ namespace CS463_HL_CS
             this.tabSystemMessages.ResumeLayout(false);
             this.tabSystemMessages.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pbLogo)).EndInit();
+            this.pnlTitle.ResumeLayout(false);
+            this.pnlTitle.PerformLayout();
+            this.pnlInformation.ResumeLayout(false);
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -955,6 +1024,11 @@ namespace CS463_HL_CS
         private System.Windows.Forms.ToolStripMenuItem deleteAllMemberToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem importMembersToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem uCODEDNAToolStripMenuItem;
+        private System.Windows.Forms.Button btnConnect;
+        private System.Windows.Forms.Panel pnlTitle;
+        private System.Windows.Forms.Label lblAppTitle;
+        private System.Windows.Forms.Panel pnlInformation;
+        private System.Windows.Forms.Label lblInformation;
     }
 }
 

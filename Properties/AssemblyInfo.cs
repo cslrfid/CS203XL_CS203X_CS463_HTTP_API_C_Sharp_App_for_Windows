@@ -5,12 +5,12 @@ using System.Runtime.InteropServices;
 // General Information about an assembly is controlled through the following 
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("CS463_HL_CS")]
-[assembly: AssemblyDescription("")]
+[assembly: AssemblyTitle("CSL HTTP API Demo")]
+[assembly: AssemblyDescription("CSL RFID Reader HTTP API Demo")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("Convergence Systems Limited")]
-[assembly: AssemblyProduct("CS463_HL_CS")]
-[assembly: AssemblyCopyright("Copyright ©  2020")]
+[assembly: AssemblyProduct("CSL RFID Reader HTTP API Demo")]
+[assembly: AssemblyCopyright("Copyright ©  2020-2026")]
 [assembly: AssemblyTrademark("Convergence Systems Limited")]
 [assembly: AssemblyCulture("")]
 
@@ -29,5 +29,5 @@ using System.Runtime.InteropServices;
 //      Build Number
 //      Revision
 //
-[assembly: AssemblyVersion("1.0.0.6")]
-[assembly: AssemblyFileVersion("1.0.0.6")]
+[assembly: AssemblyVersion("1.0.0.7")]
+[assembly: AssemblyFileVersion("1.0.0.7")]

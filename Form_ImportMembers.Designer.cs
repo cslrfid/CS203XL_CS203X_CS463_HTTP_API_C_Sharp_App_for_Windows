@@ -38,6 +38,7 @@
             // 
             // button_AddAll
             // 
+            this.button_AddAll.Enabled = false;
             this.button_AddAll.Location = new System.Drawing.Point(158, 303);
             this.button_AddAll.Name = "button_AddAll";
             this.button_AddAll.Size = new System.Drawing.Size(75, 23);
@@ -58,6 +59,7 @@
             // 
             // comboBox_tagGroups
             // 
+            this.comboBox_tagGroups.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.comboBox_tagGroups.FormattingEnabled = true;
             this.comboBox_tagGroups.Location = new System.Drawing.Point(220, 37);
             this.comboBox_tagGroups.Name = "comboBox_tagGroups";
@@ -80,13 +82,14 @@
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(42, 13);
             this.label2.TabIndex = 5;
-            this.label2.Text = "EPC ID";
+            this.label2.Text = "EPC ID(s)";
             // 
             // textBox_EPCID
             // 
             this.textBox_EPCID.Location = new System.Drawing.Point(221, 82);
             this.textBox_EPCID.Multiline = true;
             this.textBox_EPCID.Name = "textBox_EPCID";
+            this.textBox_EPCID.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.textBox_EPCID.Size = new System.Drawing.Size(206, 192);
             this.textBox_EPCID.TabIndex = 6;
             // 
@@ -102,7 +105,7 @@
             this.Controls.Add(this.button_Close);
             this.Controls.Add(this.button_AddAll);
             this.Name = "Form_ImportMembers";
-            this.Text = "Add TagGroup Member";
+            this.Text = "Import TagGroup Member";
             this.Load += new System.EventHandler(this.Form_ImportMembers_Load);
             this.ResumeLayout(false);
             this.PerformLayout();

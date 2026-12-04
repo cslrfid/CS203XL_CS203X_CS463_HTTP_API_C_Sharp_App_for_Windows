@@ -18,13 +18,27 @@ namespace CS463_HL_CS
         System.Collections.ArrayList eventList;
 
         CS463_HL_API reader = new CS463_HL_API();
+// EC001 Begin
+        private string selectedReaderModel = "";
+// EC001 End
 
         public frmEvent()
         {
             InitializeComponent();
+// EC001 Begin
+            cbResultantAction1.SelectionChangeCommitted += (s, e) => UpdateEventControls();
+            cbResultantAction2.SelectionChangeCommitted += (s, e) => UpdateEventControls();
+// EC001 End
             loadUserSettings();
         }
-
+// EC001 Begin
+        public frmEvent(string readerModel) : this()
+        {
+            selectedReaderModel = readerModel;
+            reader.SetReaderModel(selectedReaderModel);
+            this.Text += " - [" + new Uri(reader.getURI()).Host + "] (" + readerModel + ")";
+        }
+// EC001 End
         private void frmEvent_Load(object sender, EventArgs e)
         {
             this.btnRefresh.PerformClick();
@@ -63,92 +77,185 @@ namespace CS463_HL_CS
             }
 
             triggerList = reader.listTriggeringLogic();
-            cbTrigger.Items.Clear();
-            cbEnabling.Items.Clear();
-            cbDisabling.Items.Clear();
-            cbEnabling.Items.Add("Always On");
-            cbDisabling.Items.Add("Never Stop");
+            cbTriggerLogic.Items.Clear();
+            cbEnablingTrigger.Items.Clear();
+            cbDisablingTrigger.Items.Clear();
+            cbEnablingTrigger.Items.Add("Always On");
+            cbDisablingTrigger.Items.Add("Never Stop");
             if (triggerList != null)
             {
                 foreach (TRIGGER_INFO t in triggerList)
                 {
                     if (t.mode.Equals("Input Sensor State", StringComparison.OrdinalIgnoreCase))
                     {
-                        cbTrigger.Items.Add(t.id);
-                        cbEnabling.Items.Add(t.id);
-                        cbDisabling.Items.Add(t.id);
+                        cbTriggerLogic.Items.Add(t.id);
+                        cbEnablingTrigger.Items.Add(t.id);
+                        cbDisablingTrigger.Items.Add(t.id);
                     }
                     else if (t.mode.Equals("No Tag Read in Specified Time Span", StringComparison.OrdinalIgnoreCase))
                     {
-                        cbDisabling.Items.Add(t.id);
+                        cbDisablingTrigger.Items.Add(t.id);
                     }
                     else if (t.mode.Equals("Read Any Tags (any ID, 1 trigger per tag)", StringComparison.OrdinalIgnoreCase))
                     {
-                        cbTrigger.Items.Add(t.id);
+                        cbTriggerLogic.Items.Add(t.id);
                     }
                     else if (t.mode.Equals("No Tag Read during Inventory Enabling Cycle", StringComparison.OrdinalIgnoreCase))
                     {
-                        cbTrigger.Items.Add(t.id);
+                        cbTriggerLogic.Items.Add(t.id);
                     }
                     else if (t.mode.Equals("Read Any Tags (any ID, 1 trigger on first tag of inventory enabling cycle)", StringComparison.OrdinalIgnoreCase))
                     {
-                        cbTrigger.Items.Add(t.id);
+                        cbTriggerLogic.Items.Add(t.id);
                     }
                     else if (t.mode.Equals("Read Any Tags (any ID, 1 trigger at the end of inventory enabling cycle)", StringComparison.OrdinalIgnoreCase))
                     {
-                        cbTrigger.Items.Add(t.id);
+                        cbTriggerLogic.Items.Add(t.id);
                     }
                     else if (t.mode.Equals("Read Any Tags", StringComparison.OrdinalIgnoreCase))
                     {
-                        cbTrigger.Items.Add(t.id);
+                        cbTriggerLogic.Items.Add(t.id);
                     }
+// EC001 Begin
+                    if (!cbTriggerLogic.Items.Contains(t.id))
+                    {
+                        cbTriggerLogic.Items.Add(t.id);
+                    }
+// EC001 End
                 }
             }
 
             actionList = reader.listResultantAction();
-            cbAction.Items.Clear();
-            cbAction.Items.Add("NONE");
+// EC001 Begin
+            // cbResultantAction1.Items.Clear();
+            // cbResultantAction1.Items.Add("NONE");
+            ComboBox[] actionBoxes =
+            {
+                cbEnablingAction1, cbEnablingAction2,
+                cbResultantAction1, cbResultantAction2,
+                cbDisablingAction1, cbDisablingAction2
+            };
+
+            foreach (ComboBox cb in actionBoxes)
+            {
+                cb.Items.Clear();
+                cb.Items.Add("None");
+                cb.SelectedIndex = 0;
+            }
+// EC001 End
             if (actionList != null)
             {
                 foreach (RESULTANT_ACTION_INFO r in actionList)
                 {
-                    cbAction.Items.Add(r.action_id);
+// EC001 Begin
+                    // cbResultantAction1.Items.Add(r.action_id);
+                    string mode = r.action_mode;
+                    
+                    bool inventoryAction = (mode == "Output Port") || (mode == "Low Latency Alert to Server") || (mode == "Send UDP");
+                    bool resultantAction = true;
+                    
+                    if (inventoryAction)
+                    {
+                        cbEnablingAction1.Items.Add(r.action_id);
+                        cbEnablingAction2.Items.Add(r.action_id);
+                        cbDisablingAction1.Items.Add(r.action_id);
+                        cbDisablingAction2.Items.Add(r.action_id);
+                    }
+                    
+                    if (resultantAction)
+                    {
+                        cbResultantAction1.Items.Add(r.action_id);
+                        cbResultantAction2.Items.Add(r.action_id);
+                    }
+// EC001 End
                 }
             }
-
+// EC001 Begin
+            ComboBox[] correlations =
+            {
+                cbEnaActCon, cbResActCon, cbDisActCon
+            };
+            
+            foreach (ComboBox cb in correlations)
+            {
+                cb.Items.Clear();
+                cb.Items.Add("AND");
+                cb.Items.Add("THEN");
+                cb.SelectedItem = "AND";
+            }
+            
+            nUDTDEWMin.Minimum = 0;
+            nUDTDEWMin.Maximum = 59;
+            nUDTDEWSec.Minimum = 0;
+            nUDTDEWSec.Maximum = 59;
+            nUDTDEWMs.Minimum = 0;
+            nUDTDEWMs.Maximum = 999;
+            nUDTDEWMin.Value = 0;
+            nUDTDEWSec.Value = 0;
+            nUDTDEWMs.Value = 0;
+// EC001 End
             eventList = reader.listEvent();
 
             cbID.Items.Clear();
-            if (eventList == null)
+// EC001 Begin
+            // if (eventList == null)
+            if (eventList == null || eventList.Count == 0)
+// EC001 End
             {
                 cbID.Text = "";
                 txtDesc.Text = "";
                 cbProfile.Text = "";
-                cbTrigger.Text = "";
-                cbAction.Text = "";
-                cbEnabling.SelectedIndex = 0;
-                cbDisabling.SelectedIndex = 0;
+                cbTriggerLogic.Text = "";
+                cbResultantAction1.Text = "";
+                cbEnablingTrigger.SelectedIndex = 0;
+                cbDisablingTrigger.SelectedIndex = 0;
                 chkEnable.Checked = false;
                 chkLog.Checked = false;
-                return;
+// EC001 Begin
+                // return;
+// EC001 End
             }
-
-            foreach (EVENT_INFO ei in eventList)
+// EC001 Begin
+            else
             {
-                cbID.Items.Add(ei.event_id);
+// EC001 End
+                foreach (EVENT_INFO ei in eventList)
+                {
+                    cbID.Items.Add(ei.event_id);
+                }
+    
+                EVENT_INFO info = (EVENT_INFO)eventList[0];
+                cbID.SelectedIndex = 0;
+                txtDesc.Text = info.desc;
+                cbProfile.Text = info.operProfile_id;
+                cbTriggerLogic.Text = info.triggering_logic;
+// EC001 Begin
+                // cbResultantAction1.Text = info.resultant_action;
+                cbResultantAction1.Text = string.Equals(info.resultant_action, "none", StringComparison.OrdinalIgnoreCase) ? "None" : info.resultant_action;
+// EC001 End
+                chkEnable.Checked = info.enable;
+                chkLog.Checked = info.event_log;
+// EC001 Begin
+                cbEnablingTrigger.Text = info.inventoryEnablingTrigger.Equals("alwayson", StringComparison.OrdinalIgnoreCase) ? "Always On" : info.inventoryEnablingTrigger;
+                cbDisablingTrigger.Text = info.inventoryDisablingTrigger.Equals("neverstop", StringComparison.OrdinalIgnoreCase) ? "Never Stop" : info.inventoryDisablingTrigger;
+                rbExclusive.Checked = info.exclusivity.Equals("true", StringComparison.OrdinalIgnoreCase) || info.exclusivity.Equals("Exclusive", StringComparison.OrdinalIgnoreCase);
+                rbNonExclusive.Checked = !rbExclusive.Checked;
+                cbEnablingAction1.Text = string.IsNullOrEmpty(info.inventoryEnablingAction) || info.inventoryEnablingAction.Equals("none", StringComparison.OrdinalIgnoreCase) ? "None" : info.inventoryEnablingAction;
+                cbDisablingAction1.Text = string.IsNullOrEmpty(info.inventoryDisablingAction) || info.inventoryDisablingAction.Equals("none", StringComparison.OrdinalIgnoreCase) ? "None" : info.inventoryDisablingAction;
+                cbEnablingAction2.Text = string.IsNullOrEmpty(info.inventoryEnablingAction2) || info.inventoryEnablingAction2.Equals("none", StringComparison.OrdinalIgnoreCase) ? "None" : info.inventoryEnablingAction2;
+                cbResultantAction2.Text = string.IsNullOrEmpty(info.resultant_action2) || info.resultant_action2.Equals("none", StringComparison.OrdinalIgnoreCase) ? "None" : info.resultant_action2;
+                cbDisablingAction2.Text = string.IsNullOrEmpty(info.inventoryDisablingAction2) || info.inventoryDisablingAction2.Equals("none", StringComparison.OrdinalIgnoreCase) ? "None" : info.inventoryDisablingAction2;
+                cbEnaActCon.Text = string.IsNullOrEmpty(info.inventoryEnablingActionCorrelation) ? "AND" : info.inventoryEnablingActionCorrelation;
+                cbResActCon.Text = string.IsNullOrEmpty(info.resultant_action_correlation) ? "AND" : info.resultant_action_correlation;
+                cbDisActCon.Text = string.IsNullOrEmpty(info.inventoryDisablingActionCorrelation) ? "AND" : info.inventoryDisablingActionCorrelation;
+                int milliseconds = Math.Max(0, info.duplicateEliminationWindow);
+                nUDTDEWMin.Value = Math.Min(milliseconds / 60000, 59);
+                nUDTDEWSec.Value = Math.Min((milliseconds % 60000) / 1000, 59);
+                nUDTDEWMs.Value = milliseconds % 1000;
+                chkTagDupElimAntDiff.Checked = info.antennaDifferentiation;
+                UpdateEventControls();
             }
-
-            EVENT_INFO info = (EVENT_INFO)eventList[0];
-            cbID.Text = info.event_id;
-            txtDesc.Text = info.desc;
-            cbProfile.Text = info.operProfile_id;
-            cbTrigger.Text = info.triggering_logic;
-            cbAction.Text = info.resultant_action;
-            chkEnable.Checked = info.enable;
-            chkLog.Checked = info.event_log;
-            cbEnabling.Text = info.inventoryEnablingTrigger;
-            cbDisabling.Text = info.inventoryDisablingTrigger;
-
+// EC001 End
             reader.logout();
         }
 
@@ -170,13 +277,23 @@ namespace CS463_HL_CS
             info.event_id = cbID.Text;
             info.desc = txtDesc.Text;
             info.operProfile_id = cbProfile.Text;
-            info.triggering_logic = cbTrigger.Text;
-            info.resultant_action = cbAction.Text;
+            info.triggering_logic = cbTriggerLogic.Text;
+            info.resultant_action = cbResultantAction1.Text;
             info.event_log = chkLog.Checked;
             info.enable = chkEnable.Checked;
-            info.inventoryEnablingTrigger = cbEnabling.Text;
-            info.inventoryDisablingTrigger = cbDisabling.Text;
-
+// EC001 Begin
+            info.inventoryEnablingTrigger = cbEnablingTrigger.Text == "Always On" ? "alwayson" : cbEnablingTrigger.Text;
+            info.inventoryDisablingTrigger = cbDisablingTrigger.Text == "Never Stop" ? "neverstop" : cbDisablingTrigger.Text;
+            info.inventoryEnablingAction = cbEnablingAction1.Text == "None" ? "none" : cbEnablingAction1.Text;
+            info.inventoryDisablingAction = cbDisablingAction1.Text == "None" ? "none" : cbDisablingAction1.Text;
+            info.exclusivity = rbExclusive.Checked ? "true" : "false";
+            info.inventoryEnablingAction2 = cbEnablingAction2.Text;
+            info.resultant_action2 = cbResultantAction2.Text;
+            info.inventoryDisablingAction2 = cbDisablingAction2.Text;
+            info.inventoryEnablingActionCorrelation = cbEnaActCon.Text;
+            info.resultant_action_correlation = cbResActCon.Text;
+            info.inventoryDisablingActionCorrelation = cbDisActCon.Text;
+// EC001 End
             if (cbID.SelectedIndex > -1)
             {
                 if (reader.modEvent(info))
@@ -215,15 +332,67 @@ namespace CS463_HL_CS
             cbID.Text = info.event_id;
             txtDesc.Text = info.desc;
             cbProfile.Text = info.operProfile_id;
-            cbTrigger.Text = info.triggering_logic;
-            cbAction.Text = info.resultant_action;
+            cbTriggerLogic.Text = info.triggering_logic;
+            cbResultantAction1.Text = string.Equals(info.resultant_action, "none", StringComparison.OrdinalIgnoreCase) ? "None" : info.resultant_action;
             chkEnable.Checked = info.enable;
             chkLog.Checked = info.event_log;
-            cbEnabling.Text = info.inventoryEnablingTrigger;
-            cbDisabling.Text = info.inventoryDisablingTrigger;
-
+// EC001 Begin
+            // cbEnablingTrigger.Text = info.inventoryEnablingTrigger;
+            // cbDisablingTrigger.Text = info.inventoryDisablingTrigger;
+            cbEnablingTrigger.Text = string.Equals(info.inventoryEnablingTrigger, "alwayson", StringComparison.OrdinalIgnoreCase) ? "Always On" : info.inventoryEnablingTrigger;
+            cbDisablingTrigger.Text = string.Equals(info.inventoryDisablingTrigger, "neverstop", StringComparison.OrdinalIgnoreCase) ? "Never Stop" : info.inventoryDisablingTrigger;
+            rbExclusive.Checked = string.Equals(info.exclusivity, "true", StringComparison.OrdinalIgnoreCase) || string.Equals(info.exclusivity, "Exclusive", StringComparison.OrdinalIgnoreCase);
+            rbNonExclusive.Checked = !rbExclusive.Checked;
+            // Inventory Enabling Actions
+            cbEnablingAction1.Text = string.IsNullOrEmpty(info.inventoryEnablingAction) || string.Equals(info.inventoryEnablingAction, "none", StringComparison.OrdinalIgnoreCase) ? "None" : info.inventoryEnablingAction;
+            cbEnablingAction2.Text = string.IsNullOrEmpty(info.inventoryEnablingAction2) || string.Equals(info.inventoryEnablingAction2, "none", StringComparison.OrdinalIgnoreCase) ? "None" : info.inventoryEnablingAction2;
+            cbEnaActCon.Text = string.IsNullOrEmpty(info.inventoryEnablingActionCorrelation) ? "AND" : info.inventoryEnablingActionCorrelation;
+            // Resultant Actions
+            cbResultantAction2.Text = string.IsNullOrEmpty(info.resultant_action2) || string.Equals(info.resultant_action2, "none", StringComparison.OrdinalIgnoreCase) ? "None" : info.resultant_action2;
+            cbResActCon.Text = string.IsNullOrEmpty(info.resultant_action_correlation) ? "AND" : info.resultant_action_correlation;
+            // Inventory Disabling Actions
+            cbDisablingAction1.Text = string.IsNullOrEmpty(info.inventoryDisablingAction) || string.Equals(info.inventoryDisablingAction, "none", StringComparison.OrdinalIgnoreCase) ? "None" : info.inventoryDisablingAction;
+            cbDisablingAction2.Text = string.IsNullOrEmpty(info.inventoryDisablingAction2) || string.Equals(info.inventoryDisablingAction2, "none", StringComparison.OrdinalIgnoreCase) ? "None" : info.inventoryDisablingAction2;
+            cbDisActCon.Text = string.IsNullOrEmpty(info.inventoryDisablingActionCorrelation) ? "AND" : info.inventoryDisablingActionCorrelation;
+            int milliseconds = Math.Max(0, info.duplicateEliminationWindow);
+            nUDTDEWMin.Value = Math.Min(milliseconds / 60000, 59);
+            nUDTDEWSec.Value = Math.Min((milliseconds % 60000) / 1000, 59);
+            nUDTDEWMs.Value = milliseconds % 1000;
+            chkTagDupElimAntDiff.Checked = info.antennaDifferentiation;
+            UpdateEventControls();
+// EC001 End
         }
-
+// EC001 Begin
+        private void UpdateEventControls()
+        {
+            bool noDuplicateElimination = false;
+        
+            if (actionList != null)
+            {
+                foreach (RESULTANT_ACTION_INFO action in actionList)
+                {
+                    if (action.action_id == cbResultantAction1.Text || action.action_id == cbResultantAction2.Text)
+                    {
+                        if (action.action_mode == "Instant Alert to Server (No Duplicate Elimination)" || action.action_mode == "Debug Serial Port (No Duplicate Elimination)")
+                        {
+                            noDuplicateElimination = true;
+                        }
+                    }
+                }
+            }
+        
+            if (noDuplicateElimination)
+            {
+                nUDTDEWMin.Value = 0;
+                nUDTDEWSec.Value = 0;
+                nUDTDEWMs.Value = 0;
+            }
+        
+            nUDTDEWMin.Enabled = !noDuplicateElimination;
+            nUDTDEWSec.Enabled = !noDuplicateElimination;
+            nUDTDEWMs.Enabled = !noDuplicateElimination;
+        }
+// EC001 End
         private void btnRemove_Click(object sender, EventArgs e)
         {
             if (cbID.SelectedIndex == -1)
@@ -247,6 +416,5 @@ namespace CS463_HL_CS
             this.btnRefresh.PerformClick();
 
         }
-
     }
 }

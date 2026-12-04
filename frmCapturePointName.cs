@@ -14,10 +14,16 @@ namespace CS463_HL_CS
     {
         CS463_HL_API reader = new CS463_HL_API();
 
-        public frmCapturePointName()
+// EC001 Begin
+        // public frmCapturePointName()
+        public frmCapturePointName(string readerModel)
+// EC001 End 
         {
             InitializeComponent();
             loadUserSettings();
+// EC001 Begin
+            this.Text += " - [" + new Uri(reader.getURI()).Host + "] (" + readerModel + ")";
+// EC001 End 
         }
 
         private void loadUserSettings()

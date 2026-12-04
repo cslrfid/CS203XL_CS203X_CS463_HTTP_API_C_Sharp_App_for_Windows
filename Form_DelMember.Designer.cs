@@ -38,6 +38,7 @@
             // 
             // button_Delete
             // 
+            this.button_Delete.Enabled = false;
             this.button_Delete.Location = new System.Drawing.Point(177, 134);
             this.button_Delete.Name = "button_Delete";
             this.button_Delete.Size = new System.Drawing.Size(75, 23);
@@ -58,6 +59,7 @@
             // 
             // comboBox_tagGroups
             // 
+            this.comboBox_tagGroups.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.comboBox_tagGroups.FormattingEnabled = true;
             this.comboBox_tagGroups.Location = new System.Drawing.Point(278, 49);
             this.comboBox_tagGroups.Name = "comboBox_tagGroups";

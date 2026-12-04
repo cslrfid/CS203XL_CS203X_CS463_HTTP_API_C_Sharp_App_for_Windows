@@ -38,6 +38,7 @@
             // 
             // button_Add
             // 
+            this.button_Add.Enabled = false;
             this.button_Add.Location = new System.Drawing.Point(134, 125);
             this.button_Add.Name = "button_Add";
             this.button_Add.Size = new System.Drawing.Size(75, 23);
@@ -58,6 +59,7 @@
             // 
             // comboBox_tagGroups
             // 
+            this.comboBox_tagGroups.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.comboBox_tagGroups.FormattingEnabled = true;
             this.comboBox_tagGroups.Location = new System.Drawing.Point(235, 40);
             this.comboBox_tagGroups.Name = "comboBox_tagGroups";

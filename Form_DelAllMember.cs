@@ -23,27 +23,58 @@ namespace CS463_HL_CS
 
         private void Form_DelAllMember_Load(object sender, EventArgs e)
         {
+// EC001 Begin
+            button_DelAllMember.Enabled = false;
+            comboBox_tagGroups.Items.Clear();
+// EC001 End
             if (reader.connect() == false)
             {
                 MessageBox.Show(String.Format("Connection failed. \n ({0})", reader.error_msg), "Add Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
+// EC001 Begin
+                // return;
+// EC001 End
             }
-
-            System.Collections.ArrayList tagGroups = reader.listTagGroup();
-
-            if (tagGroups.Count == 0)
-            {
-                MessageBox.Show(String.Format("No Tag Group ID exists. \n ({0})", reader.error_msg), "Add Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+// EC001 Begin
             else
             {
-                for (int i = 0; i < tagGroups.Count; i++)
-                    comboBox_tagGroups.Items.Add(tagGroups[i]);
-                comboBox_tagGroups.SelectedIndex = 0;
+                try
+                {
+// EC001 End
+                    System.Collections.ArrayList tagGroups = reader.listTagGroup();
+// EC001 Begin
+                    if (tagGroups == null)
+                    {
+                        MessageBox.Show(String.Format("Cannot retrieve Tag Group IDs.\n({0})", reader.error_msg), "Delete All Tag Group Members", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                    // if (tagGroups.Count == 0)
+                    else if (tagGroups.Count == 0)
+// EC001 End
+                    {
+// EC001 Begin
+                        // MessageBox.Show(String.Format("No Tag Group ID exists. \n ({0})", reader.error_msg), "Add Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(String.Format("No Tag Group ID exists. \n ({0})", reader.error_msg), "Add Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+// EC001 End
+                    }
+                    else
+                    {
+                        for (int i = 0; i < tagGroups.Count; i++)
+                            comboBox_tagGroups.Items.Add(tagGroups[i]);
+                        comboBox_tagGroups.SelectedIndex = 0;
+// EC001 Begin
+                        button_DelAllMember.Enabled = true;
+// EC001 End
+                    }
+// EC001 Begin
+                }
+                finally
+                {
+// EC001 End
+                    reader.logout();
+// EC001 Begin
+                }
+// EC001 End
             }
-
-            reader.logout();
-        }
+		}
 
         private void loadUserSettings()
         {
@@ -61,22 +92,61 @@ namespace CS463_HL_CS
 
         private void button2_Click(object sender, EventArgs e)
         {
-            if (reader.connect() == false)
+// EC001 Begin
+            if (comboBox_tagGroups.SelectedIndex < 0)
             {
-                MessageBox.Show(String.Format("Connection failed. \n ({0})", reader.error_msg), "Delete Tag Group All Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-
-            if (reader.DelAllMembers(comboBox_tagGroups.Text))
-            {
-                MessageBox.Show(String.Format("Delet Tag Group All Member OK.\n"), "Delete Tag Group All Member", MessageBoxButtons.OK);
+                MessageBox.Show("Please select a Tag Group ID.", "Delete All Tag Group Members", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             else
             {
-                MessageBox.Show(String.Format("Cannot Delet Tag Group All Member.\n ({0})", reader.error_msg), "Delete Tag Group All Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                string id = comboBox_tagGroups.Text;
+        
+                DialogResult result = MessageBox.Show( String.Format("Delete all members of Tag Group \"{0}\"?\n\n" + "This operation cannot be undone.", id), "Delete All Tag Group Members", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+        
+                if (result == DialogResult.Yes)
+                {
+// EC001 End
+                    if (reader.connect() == false)
+                    {
+// EC001 Begin
+                        // MessageBox.Show(String.Format("Connection failed. \n ({0})", reader.error_msg), "Delete Tag Group All Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(String.Format("Connection failed.\n({0})", reader.error_msg), "Delete All Tag Group Members", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        // return;
+// EC001 End
+                    }
+// EC001 Begin
+                    else
+                    {
+                        try
+                        {
+                            // if (reader.DelAllMembers(comboBox_tagGroups.Text))
+                            if (reader.DelAllMembers(id))
+// EC001 End
+                            {
+// EC001 Begin
+                                // MessageBox.Show(String.Format("Delet Tag Group All Member OK.\n"), "Delete Tag Group All Member", MessageBoxButtons.OK);
+                                MessageBox.Show("All Tag Group members deleted successfully.", "Delete All Tag Group Members", MessageBoxButtons.OK, MessageBoxIcon.Information);
+// EC001 End
+                            }
+                            else
+                            {
+// EC001 Begin
+                                // MessageBox.Show(String.Format("Cannot Delet Tag Group All Member.\n ({0})", reader.error_msg), "Delete Tag Group All Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                                MessageBox.Show(String.Format("Cannot delete all Tag Group members.\n({0})", reader.error_msg), "Delete All Tag Group Members", MessageBoxButtons.OK, MessageBoxIcon.Error);
+// EC001 End
+                            }
+// EC001 Begin
+                        }
+                        finally
+                        {
+// EC001 End
+                            reader.logout();
+// EC001 Begin
+                        }
+                    }
+                }
             }
-
-            reader.logout();
+// EC001 End
         }
     }
 }

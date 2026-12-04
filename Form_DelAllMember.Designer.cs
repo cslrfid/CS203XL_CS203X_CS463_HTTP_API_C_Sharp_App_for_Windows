@@ -36,6 +36,7 @@
             // 
             // button_DelAllMember
             // 
+            this.button_DelAllMember.Enabled = false;
             this.button_DelAllMember.Location = new System.Drawing.Point(187, 117);
             this.button_DelAllMember.Name = "button_DelAllMember";
             this.button_DelAllMember.Size = new System.Drawing.Size(75, 23);
@@ -56,6 +57,7 @@
             // 
             // comboBox_tagGroups
             // 
+            this.comboBox_tagGroups.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.comboBox_tagGroups.FormattingEnabled = true;
             this.comboBox_tagGroups.Location = new System.Drawing.Point(278, 49);
             this.comboBox_tagGroups.Name = "comboBox_tagGroups";

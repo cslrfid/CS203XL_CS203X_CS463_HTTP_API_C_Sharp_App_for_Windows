@@ -23,26 +23,59 @@ namespace CS463_HL_CS
 
         private void Form_DelMember_Load(object sender, EventArgs e)
         {
+// EC001 Begin
+            button_Delete.Enabled = false;
+            comboBox_tagGroups.Items.Clear();
+// EC001 End
             if (reader.connect() == false)
             {
-                MessageBox.Show(String.Format("Connection failed. \n ({0})", reader.error_msg), "Add Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
+// EC001 Begin
+                // MessageBox.Show(String.Format("Connection failed. \n ({0})", reader.error_msg), "Add Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(String.Format("Connection failed.\n({0})", reader.error_msg), "Delete Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                // return;
+// EC001 End
             }
-
-            System.Collections.ArrayList tagGroups = reader.listTagGroup();
-
-            if (tagGroups.Count == 0)
-            {
-                MessageBox.Show(String.Format("No Tag Group ID exists. \n ({0})", reader.error_msg), "Add Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+// EC001 Begin
             else
             {
-                for (int i = 0; i < tagGroups.Count; i++)
-                    comboBox_tagGroups.Items.Add(tagGroups[i]);
-                comboBox_tagGroups.SelectedIndex = 0;
-            }
-
-            reader.logout();
+                try
+                {
+// EC001 End
+                    System.Collections.ArrayList tagGroups = reader.listTagGroup();
+// EC001 Begin
+                    if (tagGroups == null)
+                    {
+                        MessageBox.Show(String.Format("Cannot retrieve Tag Group IDs.\n({0})", reader.error_msg), "Delete Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+// EC001 Begin
+                    // if (tagGroups.Count == 0)
+                    else if (tagGroups.Count == 0)
+// EC001 End
+                    {
+// EC001 Begin
+                        // MessageBox.Show(String.Format("No Tag Group ID exists. \n ({0})", reader.error_msg), "Add Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show("No Tag Group ID exists.", "Delete Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                    else
+					{
+// EC001 End
+                        for (int i = 0; i < tagGroups.Count; i++)
+                            comboBox_tagGroups.Items.Add(tagGroups[i]);
+                        comboBox_tagGroups.SelectedIndex = 0;
+// EC001 Begin
+                        button_Delete.Enabled = true;
+// EC001 End
+                    }
+// EC001 Begin
+                }
+                finally
+                {
+// EC001 End
+                    reader.logout();
+// EC001 Begin
+                }
+			}
+// EC001 End
         }
 
         private void loadUserSettings()
@@ -61,22 +94,64 @@ namespace CS463_HL_CS
 
         private void button_Delete_Click(object sender, EventArgs e)
         {
-            if (reader.connect() == false)
-            {
-                MessageBox.Show(String.Format("Connection failed. \n ({0})", reader.error_msg), "Delete Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
+// EC001 Begin
+            string id = comboBox_tagGroups.Text;
+            string epcid = textBox_EPCID.Text;
 
-            if (reader.DelTagGroupMember(comboBox_tagGroups.Text, textBox_EPCID.Text))
+            if (comboBox_tagGroups.SelectedIndex < 0)
             {
-                MessageBox.Show(String.Format("Delete Tag Group Member OK.\n"), "Delete Tag Group Member", MessageBoxButtons.OK);
+                MessageBox.Show("Please select a Tag Group ID.", "Delete Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                comboBox_tagGroups.Focus();
+            }
+            else if (String.IsNullOrWhiteSpace(epcid))
+            {
+                MessageBox.Show("Please enter an EPC ID.", "Delete Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBox_EPCID.Focus();
             }
             else
             {
-                MessageBox.Show(String.Format("Cannot Delete Tag Group Member.\n ({0})", reader.error_msg), "Delete Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+                DialogResult result = MessageBox.Show(String.Format("Delete the following member?\n\n" + "Tag Group ID: {0}\n" + "EPC ID: {1}", id, epcid), "Delete Tag Group Member", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
 
-            reader.logout();
+                if (result == DialogResult.Yes)
+                {
+// EC001 End
+                    if (reader.connect() == false)
+                    {
+                        MessageBox.Show(String.Format("Connection failed. \n ({0})", reader.error_msg), "Delete Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
+// EC001 Begin
+                        // return;
+// EC001 End
+                    }
+// EC001 Begin
+                    else
+                    {
+                        try
+                        {
+                            // if (reader.DelTagGroupMember(comboBox_tagGroups.Text, textBox_EPCID.Text))
+                            if (reader.DelTagGroupMember(id, epcid))
+// EC001 End
+                            {
+// EC001 Begin
+                                // MessageBox.Show(String.Format("Delete Tag Group Member OK.\n"), "Delete Tag Group Member", MessageBoxButtons.OK);
+                                MessageBox.Show("Delete Tag Group Member OK.", "Delete Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Information);
+// EC001 End
+                            }
+                            else
+                            {
+                                MessageBox.Show(String.Format("Cannot Delete Tag Group Member.\n ({0})", reader.error_msg), "Delete Tag Group Member", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            }
+// EC001 Begin
+                        }
+                        finally
+                        {
+// EC001 End
+                            reader.logout();
+// EC001 Begin
+                        }
+					}
+				}
+			}
+// EC001 End
         }
     }
 }
